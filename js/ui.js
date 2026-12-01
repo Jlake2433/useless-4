@@ -15,17 +15,17 @@ const fmtM = (n) => `$${n}M`;
 
 // ---------- Procedural portraits ----------
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-const HERO_ART = { mercy: 'mercy_face', hope: 'hope_face', viking: 'viking_face' };
-const VILLAIN_ART = { faith: 'faith_fight_face', cleaved: 'knight_face', stormbringer: 'viking_face' };
+const HERO_ART = { mercy: 'mercy_face', hope: 'hope_face', viking: 'viking_face', vroom: 'vroom_face', pacifier: 'pacifier_face' };
+const VILLAIN_ART = { faith: 'faith_fight_face', cleaved: 'knight_face', stormbringer: 'viking_face', cryinglady: 'cryinglady_face', cataclysm: 'cataclysm_face', blank: 'blank_face' };
 // Fighting-stance art, keyed by villain id or hero special id. Add entries as new art arrives.
-const FIGHT_ART = { faith: 'faith_fight' };
+const FIGHT_ART = { faith: 'faith_fight', cryinglady: 'cryinglady', cataclysm: 'cataclysm', blank: 'blank', enden: 'enden_peak', vroom: 'vroom', pacifier: 'pacifier' };
 const hasArt = (k) => typeof ART !== 'undefined' && k && ART[k];
 // Fight art for a hero on a case (some depend on the hero's current form)
 function heroFightKey(h) { if (h.special === 'hope') return h.ascended ? 'hope_powered' : null; return FIGHT_ART[h.special]; }
 function fightNames() {
   const out = [];
   Object.entries(FIGHT_ART).forEach(([id, key]) => {
-    const v = VILLAINS.find((x) => x.id === id); const g = GALACTIC_HEROES.find((x) => x.id === id);
+    const v = VILLAINS.find((x) => x.id === id) || (id === 'cataclysm' ? CATACLYSM : null) || (G.customVillains && G.customVillains[id]); const g = GALACTIC_HEROES.find((x) => x.id === id) || { vroom: { alias: 'Vroom' }, pacifier: { alias: 'The Pacifier' } }[id];
     const name = (v && v.alias) || (g && g.alias); const k = hasArt(key + '_face') ? key + '_face' : key; if (name && hasArt(k)) out.push([name, k]);
   });
   return out;

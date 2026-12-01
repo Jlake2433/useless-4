@@ -17,11 +17,12 @@ OUT_DIR = os.path.join(ROOT, 'assets', 'art')
 
 # key: (source file, portrait crop box (left, top, right, bottom) or None)
 SOURCES = {
-    'rage': ('90fbc13a-image.jpg', (330, 90, 710, 470)),
-    'enden': ('32635646-image.jpg', (250, 60, 770, 580)),
-    'guardians': ('8dd7f203-image.jpg', None),
-    'manipulator': ('a6b145e2-image.png', (290, 30, 730, 470)),
-    'rigor': ('336f3ed0-image.jpg', (300, 30, 700, 430)),
+    'rage': ('597d8261-image.png', (520, 0, 880, 360)),
+    'enden': ('2cae42a1-image.png', (390, 40, 830, 480)),
+    'enden_peak': ('35a4fb2d-image.png', (500, 20, 900, 420)),
+    'guardians': ('de7332d5-image.png', None),
+    'manipulator': ('7754c2de-image.png', (440, 0, 840, 400)),
+    'rigor': ('3824611c-image.png', (440, 20, 860, 440)),
     'faith_hope_shadow': ('99ea115d-image.jpg', (450, 170, 730, 450)),
     'faith_hope_street': ('d0068e3f-image.jpg', None),
     'faith': ('37e88805-image.png', (380, 10, 700, 330)),
@@ -30,12 +31,16 @@ SOURCES = {
     'hope_powered': ('0fbde404-image.png', (360, 0, 640, 280)),
     'hope_torment': ('9e91d62d-image.png', (420, 60, 740, 380)),
     'mercy': ('005d19a7-image.png', (400, 40, 720, 360)),
-    'enden_peak': ('5bed2966-image.jpg', (260, 50, 760, 550)),
+    'cryinglady': ('adb4bc0c-image.png', (460, 0, 880, 420)),
+    'vroom': ('e4926043-image.png', (640, 160, 1100, 620)),
+    'cataclysm': ('6d2673f0-image.png', (900, 0, 1300, 400)),
+    'blank': ('346c371b-image.png', (420, 40, 860, 480)),
+    'pacifier': ('00cdd7ec-image.png', (330, 0, 650, 320)),
 }
 # Extra portrait crops taken from the Four Guardians painting
 EXTRA_CROPS = {
-    'viking': ('8dd7f203-image.jpg', (540, 80, 800, 340)),
-    'knight': ('8dd7f203-image.jpg', (285, 50, 505, 270)),
+    'viking': ('de7332d5-image.png', (180, 20, 460, 300)),
+    'knight': ('de7332d5-image.png', (620, 0, 880, 260)),
 }
 
 

@@ -991,7 +991,7 @@ function proposeResolution(type, arg) {
 function onResearch(id) {
   if (id === 'serum1') G.pending.push({ id: 'vanguard' });
   if (id === 'orbital' && G.phase >= 4) G.flags.orbitalReady = true;
-  if (id === 'pacifier') { addHero({ type: 'construct', alias: 'The Pacifier', name: "Faith's counterweight, rebuilt", power: 1500, traits: ['Tank', 'Tactician'], bio: 'Nobody knows whether the original was a being, a weapon or a force. Yours is all three. It exists to stop Rage from reaching his peak.' }); unlock('pacifier'); }
+  if (id === 'pacifier') { addHero({ type: 'construct', special: 'pacifier', alias: 'The Pacifier', name: "Faith's counterweight, rebuilt", power: 1500, traits: ['Tank', 'Tactician'], bio: 'Nobody knows whether the original was a being, a weapon or a force. Yours is all three. It exists to stop Rage from reaching his peak.' }); unlock('pacifier'); }
   if (id === 'xeno') unlock('sweat', 'prime');
 }
 

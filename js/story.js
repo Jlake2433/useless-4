@@ -86,7 +86,7 @@ const EVENTS = {
   },
 
   cryingLady: {
-    art: '😢', title: 'The Death of Vroom',
+    art: '😢', img: 'vroom', title: 'The Death of Vroom',
     text: (ev) => `<p><b>The Crying Lady</b> drifts toward Earth. The Endless Widow, She Who Weeps. She was a mortal woman once, who lost her children, her people and her world, not to war but to apathy. Her grief pierced existence and remade her as a cosmic entity of ruin. Her wailing spins storms and currents that tear reality apart.</p>
 <p>The heroes sense her coming, but <b>Vroom</b> is the first to act${ev.vroomYours ? ' (against your orders)' : ''}. It's who he is. He straps on his headphones to drown out her cries and runs at impossible velocity against her spin, trying to cancel her current with an equal and opposite force.</p>
 <p>For a moment, it works. The winds shift. The tremors steady.</p>
@@ -173,13 +173,13 @@ const EVENTS = {
   },
 
   cataclysm: {
-    art: '🌑', img: 'rage', title: 'The Cataclysm Lovers',
+    art: '🌑', img: 'cataclysm', title: 'The Cataclysm Lovers',
     text: () => `<p>They aren't villains. They are inevitability.</p><p>Grief and Rage descend on Earth together. You have <b>4 turns</b>. Send everyone. Call in every ally. Bring Mercy and Hope if you have them.</p>`,
     choices: () => [{ label: 'For Earth', desc: '', apply() {} }],
   },
 
   blank: {
-    art: '🕳', title: 'Blank',
+    art: '🕳', img: 'blank', title: 'Blank',
     text: () => `<p>Every time Mercy erased an act from reality, she erased a little of herself too. This time there was nothing left to give.</p><p>Where Mercy stood is <b>Blank</b>: a soft black silhouette full of drifting lights, a mindless cosmic void that consumes without choice. And somewhere, her brother Rage felt it.</p>`,
     choices: () => [{ label: 'Forgive us, Mercy', desc: '', apply() {} }],
   },

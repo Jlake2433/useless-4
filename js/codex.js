@@ -49,16 +49,16 @@ const CODEX = {
     'She and Rage were born together when Justice and Love clashed inside God and two drops of sweat split mid-fall. She can erase any act from reality as though it never happened, but each erasure takes a fragment of her identity. Too much, and she becomes Blank.',
     'In game: Mercy can erase one case per turn from the bulletin board (each erasure risks losing her). She boosts any team facing Rage or his blood-born.',
   ] },
-  rage: { tier: 'Prime Offshoot', title: 'Rage', art: ['rage'], text: [
+  rage: { tier: 'Prime Offshoot', title: 'Rage', art: ['rage', 'pacifier'], text: [
     'Neither good nor evil: untamable. He acts only when personally challenged, deeply provoked, or when the defenders have fallen. When he arrives it is a colossal event, and the battlefield, and even political structures, are radically changed afterward.',
     'He once fought God and took a blow that nearly killed him, and kept coming. At his peak he could theoretically defeat Faith. Every act Rage takes also fuels Mercy\'s resolve. Neither sibling can truly be destroyed while the other lives.',
     'In game: from Phase 6, a major case you leave unanswered may draw Rage in. The threat ends, and so does much of the region.',
   ] },
-  siblings: { tier: 'Prime Offshoots', title: 'The Sibling Beings', art: ['mercy', 'rage'], text: [
+  siblings: { tier: 'Prime Offshoots', title: 'The Sibling Beings', art: ['mercy', 'rage', 'cataclysm'], text: [
     'God\'s second great contradiction was the moment Justice and Love clashed inside Him. Two drops of sweat fell at the same time and split mid-fall. Mercy took all the empathy, compassion and desire to protect. Rage took all the righteous fury and destructive will to punish.',
     'If one is destroyed, they reform inside the other as a dormant consciousness until balance tips again. God never intended them to be separated. Their existence apart is a living reminder of how fragile divine contradictions are.',
   ] },
-  pacifier: { tier: 'Construct', title: 'The Pacifier', text: [
+  pacifier: { tier: 'Construct', title: 'The Pacifier', art: ['pacifier'], text: [
     'Created by Faith after he saw Rage survive God\'s strike and keep coming. Not designed to kill Rage, but to stop him from chaining his powers at peak output and to force him into more strategic combat.',
     'No one knows whether it is a being, a weapon or a force. It appears only when Rage is about to unleash his full, unchecked power.',
   ] },
@@ -80,21 +80,21 @@ const CODEX = {
     'The First Knight, the Oathbound Sentinel (honor and sworn protection, armor forged from a dying star\'s metal), was cleaved in two by God\'s chosen blade. The First Samurai, the Silent Tempest (precision and speed, a katana that cuts between dimensions), was struck down by a single divine arrow through body and soul. The First African Warrior, the Lion of the Sun (leadership and inspiration, a spear infused with Shaka Zulu\'s spirit), was overwhelmed and his essence scattered to the winds.',
     'The First Viking, Stormbringer (strength, conquest, unbreakable will, an axe that splits mountains), survived and was banished to a sealed realm, where his fury grew for eons.',
   ] },
-  cryinglady: { tier: 'Omega / Uncontainable', title: 'The Crying Lady', text: [
+  cryinglady: { tier: 'Omega / Uncontainable', title: 'The Crying Lady', art: ['cryinglady'], text: [
     'The Endless Widow, She Who Weeps, the Black Spiral. Believed to have been a mortal woman who lost her children, her people and her world, not to war or murder but to apathy. Her pain pierced existence and she was reborn as a cosmic entity of grief and ruin. Not even Faith can recall her true name.',
     'Grief Spin: her legs are a blurry spiral of flesh and wind. She moves at about 2 mph, but bends the perception of time so everyone near her is slowed. Reality itself feels for her: gravity and probability bend in her favor. Her Agony Imprint overwhelms people with grief, and her despair collapses civilizations.',
     'She is immune to physical damage and highly resistant to metaphysical attacks. Hope can weaken her briefly with pure joy. Rigor ignores her. Too powerful to destroy, she is locked in a realm built by ancient gods, but even that realm eventually feels for her and lets her go.',
   ] },
-  vroom: { tier: 'Earth-born hero', title: 'Vroom', text: [
+  vroom: { tier: 'Earth-born hero', title: 'Vroom', art: ['vroom'], text: [
     'The fastest man alive. His whole identity was speed and momentum: rushing in before anyone else.',
     'When the Crying Lady drifted near Earth, he was first to act. He ran against her spin to cancel her current, and for a moment it worked. Then her wail tore his headphones away, and her grief broke his mortal mind in an instant. He is remembered as the first Earth-born hero who stood up to her, and as the proof that even gods must be wary of her.',
   ] },
-  grief: { tier: 'Inevitability', title: 'The Fall of Faith and the Rise of Grief', text: [
+  grief: { tier: 'Inevitability', title: 'The Fall of Faith and the Rise of Grief', art: ['cataclysm'], text: [
     'Faith led a massive war, not against evil, but to restructure power in the universe. Even Hope defied him. Faith lost the war and the will of the universe, and was sealed in a realm of his own mind.',
     'With Faith gone, the universe was leaderless. With Hope detached, no one could inspire a fight. With Mercy mourning, there was no healing. With Rigor silent, no fear held the line. With Enden watching but not interfering, the perfect storm brewed. In that void of emotion, Grief was born.',
     'Grief and Rage, the Cataclysm Lovers, are the pain of loss and the response to pain, united and weaponized. They are not villains. They are inevitability.',
   ] },
-  blank: { tier: 'Void', title: 'Blank', text: [
+  blank: { tier: 'Void', title: 'Blank', art: ['blank'], text: [
     'What Mercy becomes if she erases too much of herself: a mindless cosmic void that consumes without choice.',
   ] },
 };
