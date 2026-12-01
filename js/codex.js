@@ -4,7 +4,7 @@
 //  Entries unlock as the campaign reveals them.
 // ============================================================
 
-const CODEX_ORDER = ['unknown', 'god', 'sweat', 'faith', 'prime', 'corrupted', 'mortals', 'hope', 'mercy', 'rage', 'siblings', 'pacifier', 'rigor', 'manipulator', 'veyron', 'grudge', 'enden', 'guardians', 'cryinglady', 'vroom', 'grief', 'blank'];
+const CODEX_ORDER = ['unknown', 'god', 'sweat', 'faith', 'prime', 'corrupted', 'mortals', 'hope', 'mercy', 'rage', 'siblings', 'pacifier', 'rigor', 'manipulator', 'veyron', 'grudge', 'pinstripe', 'enden', 'guardians', 'cryinglady', 'vroom', 'grief', 'blank'];
 
 const CODEX = {
   unknown: { tier: 'The Hierarchy', title: 'The Unknown', text: [
@@ -76,6 +76,10 @@ const CODEX = {
   ] },
   grudge: { tier: 'Villain', title: 'Grudge', art: ['grudge'], text: [
     'A red-bearded enforcer in a three-piece suit who settles disputes with a sledgehammer. He never forgets a debt.',
+    'Little else is recorded about him yet.',
+  ] },
+  pinstripe: { tier: 'Villain', title: 'Pinstripe', art: ['pinstripe'], text: [
+    'A mountain of a man in a pinstripe suit and a gold watch chain. He runs his city like a business, and he never has to raise his voice.',
     'Little else is recorded about him yet.',
   ] },
   enden: { tier: 'Super-being', title: 'Enden', art: ['enden', 'enden_peak'], text: [
