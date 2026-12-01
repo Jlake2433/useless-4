@@ -15,7 +15,7 @@ const fmtM = (n) => `$${n}M`;
 
 // ---------- Procedural portraits ----------
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-const HERO_ART = { mercy: 'mercy_face', hope: 'hope_face', viking: 'viking_face', vroom: 'vroom_face', pacifier: 'pacifier_face' };
+const HERO_ART = { mercy: 'mercy_face', hope: 'hope_face', viking: 'viking_face', vroom: 'vroom_face', pacifier: 'pacifier_face', veyron: 'veyron_face' };
 const VILLAIN_ART = { faith: 'faith_fight_face', cleaved: 'knight_face', stormbringer: 'viking_face', cryinglady: 'cryinglady_face', cataclysm: 'cataclysm_face', blank: 'blank_face' };
 // Fighting-stance art, keyed by villain id or hero special id. Add entries as new art arrives.
 const FIGHT_ART = { faith: 'faith_fight', cryinglady: 'cryinglady', cataclysm: 'cataclysm', blank: 'blank', enden: 'enden_peak', vroom: 'vroom', pacifier: 'pacifier' };

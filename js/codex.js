@@ -4,7 +4,7 @@
 //  Entries unlock as the campaign reveals them.
 // ============================================================
 
-const CODEX_ORDER = ['unknown', 'god', 'sweat', 'faith', 'prime', 'corrupted', 'mortals', 'hope', 'mercy', 'rage', 'siblings', 'pacifier', 'rigor', 'manipulator', 'enden', 'guardians', 'cryinglady', 'vroom', 'grief', 'blank'];
+const CODEX_ORDER = ['unknown', 'god', 'sweat', 'faith', 'prime', 'corrupted', 'mortals', 'hope', 'mercy', 'rage', 'siblings', 'pacifier', 'rigor', 'manipulator', 'veyron', 'enden', 'guardians', 'cryinglady', 'vroom', 'grief', 'blank'];
 
 const CODEX = {
   unknown: { tier: 'The Hierarchy', title: 'The Unknown', text: [
@@ -69,6 +69,10 @@ const CODEX = {
   manipulator: { tier: 'Unknown', title: 'The Manipulator', art: ['manipulator'], text: [
     'A gaunt, robed figure who reaches out with open hands. Very little is recorded about him.',
     'What is known: he can predict the Crying Lady, but he cannot influence her.',
+  ] },
+  veyron: { tier: 'Offshoot', title: 'Veyron', art: ['veyron'], text: [
+    'A centaur warrior: a man\'s body above the waist, a powerful horse below, with a spear, a weathered cloak and leather armor.',
+    'Little else is recorded about him yet.',
   ] },
   enden: { tier: 'Super-being', title: 'Enden', art: ['enden', 'enden_peak'], text: [
     'A rogue assassin and super-being for hire, and a thin, deadly antihero inspired by old Japanese aesthetics. Half his body surges with red fire, the other half with yellow electricity. He wears a dark faceless mask with glowing elemental eyes.',

@@ -35,6 +35,7 @@ SOURCES = {
     'vroom': ('e4926043-image.png', (640, 160, 1100, 620)),
     'cataclysm': ('6d2673f0-image.png', (900, 0, 1300, 400)),
     'blank': ('346c371b-image.png', (420, 40, 860, 480)),
+    'veyron': ('c74027a9-image.png', (500, 0, 820, 320)),
     'pacifier': ('00cdd7ec-image.png', (330, 0, 650, 320)),
 }
 # Extra portrait crops taken from the Four Guardians painting

@@ -1009,6 +1009,10 @@ function phaseChecks() {
     spawnLead('special', { map: 'us', region: 'southeast', title: 'The fastest man alive keeps showing up before 911 calls finish ringing', cand: { type: 'abnormal', alias: 'Vroom', name: 'Earth-born speedster', power: 230, traits: ['Speedster', 'Leader'], bio: 'His whole identity is speed and momentum: rushing in before anyone else. Never takes his headphones off.', special: 'vroom' }, diff: 0, intel: 1, deadline: 8, investigated: true });
   }
   if (G.phase === 3 && G.fac.hangar >= 1 && !G.flags.lagos) { G.flags.lagos = true; G.pending.push({ id: 'lagos' }); goGlobal(); }
+  if (G.phase === 4 && G.turn - G.phaseStart[4] === 3 && !G.flags.veyron) {
+    G.flags.veyron = true; unlock('veyron');
+    spawnLead('special', { map: 'world', region: 'eeurope', title: 'Shepherds in the Greek hills report a giant, half man and half horse, standing guard over their villages', cand: { type: 'abnormal', alias: 'Veyron', name: 'The Centaur', power: 520, traits: ['Leader', 'Tank'], bio: 'A centaur warrior with a spear and a weathered cloak. He watches the sky and says little.', special: 'veyron' }, diff: 0.15, intel: 2, deadline: 8, investigated: true });
+  }
   if (G.phase === 4 && G.turn - G.phaseStart[4] === 6 && !G.flags.helix) { G.flags.helix = true; G.pending.push({ id: 'helix' }); }
   if (G.phase === 4 && (share('player') >= 22 || G.turn - G.phaseStart[4] >= 16)) { setPhase(5); G.pending.push({ id: 'wardens' }); }
   if (G.phase === 5 && G.turn - G.phaseStart[5] === 5 && !G.flags.lie) { G.flags.lie = true; G.pending.push({ id: 'lie' }); unlock('unknown', 'god', 'faith'); }
