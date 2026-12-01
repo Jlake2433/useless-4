@@ -19,7 +19,7 @@ const CODEX = {
     'Not literal perspiration, but overflow creation energy: drops of pure divine essence shed when God performs acts of monumental creation or profound thought.',
     'Each drop contains the full pattern of existence, but without His direct guidance. It is not a flaw but a sacrifice, an intentional contradiction born from love of creation. Only a handful of drops have ever fallen in history, and each one births a cosmic being of unparalleled potential, second only to entities like God.',
   ] },
-  faith: { tier: 'Prime Offshoot', title: 'Faith, the First Drip', art: ['faith', 'faith_hope_street'], text: [
+  faith: { tier: 'Prime Offshoot', title: 'Faith, the First Drip', art: ['faith', 'faith_fight', 'faith_hope_street'], text: [
     'Born from the first drop of Divine Sweat, when God conceived free will: an intentional contradiction between absolute power and the desire to create something delicate and self-determining. Faith is the strongest being in the universe short of an entity.',
     'Belief reserve: a finite internal pool of power that lets him perform any ability at a baseline level. He can harness belief from others and stack it without limit. External belief upgrades every ability he uses.',
     'Victory multiplier: every time Faith wins a battle with an ability, that ability grows permanently, until he loses the belief tied to it. If he loses, those multipliers are stripped away and his belief reserve takes a massive hit. He is terrifying when winning and dangerously fragile when losing.',

@@ -16,7 +16,18 @@ const fmtM = (n) => `$${n}M`;
 // ---------- Procedural portraits ----------
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 const HERO_ART = { mercy: 'mercy_face', hope: 'hope_face', viking: 'viking_face' };
-const VILLAIN_ART = { faith: 'faith_face', cleaved: 'knight_face', stormbringer: 'viking_face' };
+const VILLAIN_ART = { faith: 'faith_fight_face', cleaved: 'knight_face', stormbringer: 'viking_face' };
+// Fighting-stance art, keyed by villain id or hero special id. Add entries as new art arrives.
+const FIGHT_ART = { faith: 'faith_fight' };
+const hasArt = (k) => typeof ART !== 'undefined' && k && ART[k];
+function fightNames() {
+  const out = [];
+  Object.entries(FIGHT_ART).forEach(([id, key]) => {
+    const v = VILLAINS.find((x) => x.id === id); const g = GALACTIC_HEROES.find((x) => x.id === id);
+    const name = (v && v.alias) || (g && g.alias); const k = hasArt(key + '_face') ? key + '_face' : key; if (name && hasArt(k)) out.push([name, k]);
+  });
+  return out;
+}
 function artKey(h) {
   if (h.special === 'enden') return h.level >= 5 ? 'enden_peak_face' : 'enden_face';
   return HERO_ART[h.special] || null;
@@ -303,9 +314,11 @@ function incidentCard(inc) {
   return `<div class="case ${sel ? 'sel' : ''}" id="case-${inc.id}" ${sel ? '' : `data-act="sel" data-id="${inc.id}"`}>
     <div class="stripe" style="background:${KIND_COLOR[inc.kind]}"></div>
     <div class="meta"><span>${KIND_META[inc.kind].icon} ${KIND_META[inc.kind].label}</span><span>${esc(where)}</span><span class="deadline ${inc.deadline <= 1 ? 'urgent' : ''}">⏳ ${inc.deadline} turn${inc.deadline === 1 ? '' : 's'} left</span></div>
-    ${inc.villain && VILLAIN_ART[inc.villain] && ART[VILLAIN_ART[inc.villain]] ? `<div class="row" style="flex-wrap:nowrap;align-items:center">${artImg(VILLAIN_ART[inc.villain], 52, 'border:2px solid #7a1f1b')}<h4 style="margin:4px 0">${esc(inc.title)}</h4></div>` : `<h4>${esc(inc.title)}</h4>`}
+    ${hasArt(FIGHT_ART[inc.villain]) ? `<img class="fightbanner" src="${ART[FIGHT_ART[inc.villain]]}" alt="">` : ''}
+    ${!hasArt(FIGHT_ART[inc.villain]) && inc.villain && VILLAIN_ART[inc.villain] && ART[VILLAIN_ART[inc.villain]] ? `<div class="row" style="flex-wrap:nowrap;align-items:center">${artImg(VILLAIN_ART[inc.villain], 52, 'border:2px solid #7a1f1b')}<h4 style="margin:4px 0">${esc(inc.title)}</h4></div>` : `<h4>${esc(inc.title)}</h4>`}
     ${v ? `<div class="bio">${esc(v.bio)}</div>` : ''}${counterHint(inc)}
     <div class="nums"><span>Threat <b>${th}</b> ${inc.reality && !has('anchor') ? '<span title="Fed by stolen belief: research Belief Shielding" style="color:#b3261e">×3 belief</span>' : ''}</span><span>Team <b>${tp}</b></span>${oddsStamp(team.length || (inc.allies || []).length ? ch : 0)}<span style="color:#6b5d45">Reward ${reward}</span></div>
+    ${team.some((h) => hasArt(FIGHT_ART[h.special])) ? `<div class="fightstrip">${team.filter((h) => hasArt(FIGHT_ART[h.special])).map((h) => `<img src="${ART[FIGHT_ART[h.special]]}" alt="${esc(h.alias)}" title="${esc(h.alias)}">`).join('')}</div>` : ''}
     ${team.length || (inc.allies || []).length ? `<div class="teamchips">${team.map((h) => `<span class="tchip">${portrait(h, 18)}${esc(h.alias)}</span>`).join('')}${(inc.allies || []).map((o) => `<span class="tchip">🤝 ${esc(orgDef(o).name)} +${allyChampionPower(o)}</span>`).join('')}</div>` : ''}
     ${sel ? `<div class="pick">
       <div class="row" style="justify-content:space-between"><b style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Choose your team</b><button class="small ghost" data-act="sel" data-id="${inc.id}">Done</button></div>
@@ -514,7 +527,9 @@ function confirmAsk(text, yes, fn) { UI.onConfirm = fn; openModal(`<h2>Are you s
 function showNextModal() {
   if (UI.showReport) {
     const r = G.report.slice();
-    openModal(`<div class="art">🗞</div><h2>Week ${G.turn - 1} briefing</h2><div class="body log">${r.length ? r.map((e) => `<div class="${e.kind}">${esc(e.text)}</div>`).join('') : '<div class="muted">A quiet week.</div>'}</div><button class="primary" data-act="closereport">Continue</button>`);
+    const fn = fightNames();
+    const thumb = (t) => { const m = fn.find(([name]) => new RegExp('\\b' + name + '\\b(?! surge)(?!\'s believers)').test(t)); return m ? `<img class="logthumb" src="${ART[m[1]]}" alt="">` : ''; };
+    openModal(`<div class="art">🗞</div><h2>Week ${G.turn - 1} briefing</h2><div class="body log">${r.length ? r.map((e) => `<div class="${e.kind}" style="display:flex;gap:8px;align-items:flex-start">${thumb(e.text)}<span>${esc(e.text)}</span></div>`).join('') : '<div class="muted">A quiet week.</div>'}</div><button class="primary" data-act="closereport">Continue</button>`);
     return;
   }
   if (G.pending.length) {

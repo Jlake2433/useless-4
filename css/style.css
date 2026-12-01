@@ -159,6 +159,10 @@ h1, h2, h3, h4 { font-family: var(--f-display); font-weight: 600; letter-spacing
 #modalbox .art { font-size: 46px; line-height: 1; }
 .evimg { display: block; width: 100%; height: 380px; object-fit: contain; background: var(--ink); border-radius: 8px; margin-bottom: 10px; }
 .codexart { display: flex; gap: 8px; margin-bottom: 12px; }
+.fightbanner { display: block; width: calc(100% + 28px); margin: -14px -14px 10px; height: 190px; object-fit: cover; object-position: center 22%; border-radius: 2px 2px 0 0; }
+.fightstrip { display: flex; gap: 6px; margin-top: 8px; }
+.fightstrip img { width: 72px; height: 96px; object-fit: cover; object-position: center 20%; border-radius: 4px; border: 2px solid #c8b78f; }
+.logthumb { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: center 15%; flex: none; }
 .codexart img { flex: 1 1 0; min-width: 0; max-height: 420px; object-fit: contain; border-radius: 6px; background: var(--ink); }
 #modalbox h2 { font-size: 28px; margin-top: 6px; }
 #modalbox .body { color: #d5dbe8; margin: 10px 0 16px; }
