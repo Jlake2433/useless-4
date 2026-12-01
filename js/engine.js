@@ -1031,7 +1031,7 @@ function startLadyArc() {
   const vroom = findSpecial('vroom');
   if (vroom) { vroom.status = 'dead'; vroom.died = G.turn; vroom.diedAt = 'The Crying Lady'; vroom.assign = null; G.stats.deaths++; }
   G.pending.push({ id: 'cryingLady', vroomYours: !!vroom });
-  unlock('cryinglady', 'vroom');
+  unlock('cryinglady', 'vroom', 'manipulator');
   spawnVillainIncident('cryinglady');
   G.villains.cryinglady.status = 'active';
 }

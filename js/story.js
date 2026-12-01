@@ -75,7 +75,7 @@ const EVENTS = {
   },
 
   lie: {
-    art: '📜', title: 'The Lie of the Unknown',
+    art: '📜', img: 'faith', title: 'The Lie of the Unknown',
     text: () => `<p>A Church of the Unknown archivist defects to you with a single document, older than any language your linguists can name. It describes the cosmic hierarchy: <b>God</b>, Creator of <b>All Things</b>, and above Him a phantom called <b>the Unknown</b>.</p>
 <p>The archivist's hands shake as he explains: <i>the Unknown does not exist.</i> God Himself is the origin of free will. The Unknown is a lie, seeded by the first being ever born from Divine Sweat: <b>Faith, the First Drip</b>. Faith turns belief into raw power, and he wanted all of it. He convinced creation that God answered to something higher, and that doubt pushed God to shed more Sweat. That is why the Offshoots keep appearing.</p>
 <p>Faith lost his war against God long ago and was sealed away. Every prayer the Church collects goes to him. He is getting stronger, and he is almost awake.</p>`,
@@ -99,7 +99,7 @@ const EVENTS = {
   },
 
   rigor: {
-    art: '🪞', title: 'The Chrome Silence',
+    art: '🪞', img: 'rigor', title: 'The Chrome Silence',
     text: () => `<p>Your Beacon picks up a signature it can only describe as <i>everything</i>. It belongs to <b>Rigor</b>: a being of pure chrome, the only entity besides God with total mastery over reality and true omniscience.</p>
 <p>He never fought in the first war. He keeps to himself. Only once has he acted without God's command: an arrogant A-tier being provoked him, believing he would never act. Rigor imploded the being's head without moving and cast the remains into a lightless realm outside time, forever.</p>
 <p>Your advisors are split. With Rigor on your side, nothing could stand against you.</p>`,
@@ -114,7 +114,7 @@ const EVENTS = {
   },
 
   viking: {
-    art: '🪓', title: 'Stormbringer',
+    art: '🪓', img: 'guardians', title: 'Stormbringer',
     text: () => `<p>The seal shatters. Out of the Sealed Realm steps <b>the First Viking, Stormbringer</b>, a 400-foot titan born of pure belief, wielding an axe that splits mountains.</p>
 <p>Faith created the <b>Four Guardians</b> (the First Knight, the First Viking, the First Samurai and the First African Warrior, the Lion of the Sun) to protect Earth, and secretly to make war on God. They lost. The Knight was cleaved in two by God's chosen blade, the Samurai fell to a single divine arrow, and the Lion's body was shattered. Only the Viking survived, banished, his fury growing for eons.</p>
 <p>He looks down at your people. He does not know who you are.</p>`,
@@ -128,7 +128,7 @@ const EVENTS = {
   },
 
   rage: {
-    art: '💢', title: 'Rage',
+    art: '💢', img: 'rage', title: 'Rage',
     text: (ev) => `<p>Your defenders in ${esc2(ev.where)} had fallen, so <b>Rage</b> came.</p>
 <p>He is neither hero nor villain. He is untamable, and he acts only when he is challenged or the defenders have failed. Once, God struck him with a blow that should have killed him, and he kept coming. That is why Faith built <b>the Pacifier</b>: to stop Rage from ever reaching his peak.</p>
 <p>When Rage arrives, the threat ends. So does almost everything around it. Cases you leave unanswered late in the war may draw him in. Researching <b>The Pacifier Schematics</b> halves the damage he does.</p>`,
@@ -136,7 +136,7 @@ const EVENTS = {
   },
 
   faithFree: {
-    art: '👑', title: 'The First Drip Awakens',
+    art: '👑', img: 'faith_hope_street', title: 'The First Drip Awakens',
     text: (ev) => `<p>${ev.why === 'hope' ? 'Hope is dead. When Hope dies, Faith takes his place: their souls are bound, each the other\'s prison.' : ev.why === 'wish' ? 'Hope granted a wish to himself. The crack in his restraint was all Faith needed.' : 'The Church of the Unknown has gathered enough belief.'} <b>Faith breaks free.</b></p>
 <p>He wears Hope's stolen galactic knight form, the body Faith tore Hope's soul out of in the first war. He carries an ancient sword. He is the strongest being in the universe short of an entity.</p>
 <p>Faith fights on momentum. <b>Every victory multiplies his power. Every defeat strips the multipliers away</b> and drains his belief reserve. Beat him three times to break him. Without <b>Belief Shielding</b>, the faith of billions makes him three times stronger.</p>`,
@@ -147,7 +147,7 @@ const EVENTS = {
   },
 
   fallOfFaith: {
-    art: '🕊', title: 'The Fall of Faith',
+    art: '🕊', img: 'faith_hope_shadow', title: 'The Fall of Faith',
     text: () => `<p><i>"In a realm of belief, doubt is the only cage."</i></p>
 <p>Faith loses: not just the war, but the will of the universe. He is sealed in a realm of his own mind, the only place more cruel than death for someone who believes in everything.</p>
 <p>But now the universe is leaderless. With Faith gone, no one leads. With Hope detached, no one inspires. With Mercy mourning, there is no healing. With Rigor silent, no fear holds the line. In that void of emotion, <b>Grief is born</b>.</p>
@@ -157,7 +157,7 @@ const EVENTS = {
   },
 
   cataclysm: {
-    art: '🌑', title: 'The Cataclysm Lovers',
+    art: '🌑', img: 'rage', title: 'The Cataclysm Lovers',
     text: () => `<p>They aren't villains. They are inevitability.</p><p>Grief and Rage descend on Earth together. You have <b>4 turns</b>. Send everyone. Call in every ally. Bring Mercy and Hope if you have them.</p>`,
     choices: () => [{ label: 'For Earth', desc: '', apply() {} }],
   },
@@ -184,7 +184,7 @@ const EVENTS = {
     choices: () => [{ label: 'Find them first', desc: '', apply() {} }],
   },
   firstGalactic: {
-    art: '☄', title: 'A Prime Offshoot Joins You',
+    art: '☄', img: (ev) => ({ Mercy: 'mercy', Hope: 'hope', Enden: 'enden' })[ev.name], title: 'A Prime Offshoot Joins You',
     text: (ev) => `<p><b>${esc2(ev.name)}</b> has joined ${esc2(G.org.name)}: a being born of Divine Sweat, standing with mortals.</p><p>Prime Offshoots can reach the realms on their own and are very hard to kill. Check the Codex tab to learn more about them.</p>`,
     choices: () => [{ label: 'Welcome', desc: '', apply() {} }],
   },
