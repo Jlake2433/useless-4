@@ -2,19 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aftershock: Age of Ember</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ascendant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div id="start" class="screen"></div>
+  <div id="start"></div>
 
   <div id="game" class="hidden">
     <header id="topbar"></header>
     <main id="main">
-      <section id="mapwrap">
-        <svg id="map" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet"></svg>
-        <div id="legend"></div>
+      <section id="mapcol">
+        <nav id="maptabs"></nav>
+        <svg id="map" preserveAspectRatio="xMidYMid meet"></svg>
+        <div id="maplegend"></div>
       </section>
       <aside id="side">
         <nav id="tabs"></nav>
@@ -26,10 +29,10 @@
   <div id="modal" class="hidden"><div id="modalbox"></div></div>
   <div id="toast"></div>
 
+  <script src="js/mapdata.js"></script>
   <script src="js/data.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/story.js"></script>
-  <script src="js/actions.js"></script>
   <script src="js/ui.js"></script>
 </body>
 </html>

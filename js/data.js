@@ -1,185 +1,256 @@
 // ============================================================
-//  AFTERSHOCK: Age of Ember — static game data
-//  All characters, factions and places are original.
+//  ASCENDANT — static game data. Everything here is original.
 // ============================================================
 
-const TIER_NAMES = { 1: 'Street', 2: 'Powered', 3: 'Elite', 4: 'Cosmic' };
-// Chance a character on the LOSING side of a battle is killed (before modifiers).
-// Cosmic-tier beings can't be killed: they're banished for a few turns instead.
-const TIER_DEATH = { 1: 0.24, 2: 0.13, 3: 0.06, 4: 0 };
-const TIER_UPKEEP = { 1: 2, 2: 5, 3: 9, 4: 15 };
-const ALIGN_LABEL = { hero: 'Hero', villain: 'Villain', anti: 'Antihero' };
+const PHASES = [
+  null,
+  { name: 'Task Force', blurb: 'Fight crime across the United States with ordinary agents.' },
+  { name: 'Project Vanguard', blurb: 'Your super soldier program is live. Other nations are racing to catch up.' },
+  { name: 'The Hero Wing', blurb: 'Abnormals, people born with powers, are real. Find them before anyone else does.' },
+  { name: 'Going Global', blurb: 'You are not the only institution doing this. Outmaneuver rival orgs and put down Ouroboros.' },
+  { name: 'Backlash', blurb: 'You are winning, and everyone has noticed. Rival orgs are coming for you.' },
+  { name: 'First Contact', blurb: 'Earth is not alone. The Vashti Hegemony has arrived.' },
+  { name: 'The Cosmic War', blurb: 'Beings that unmake worlds have turned toward Earth. Become strong enough, fast enough.' },
+];
 
-const TRAIT_INFO = {
-  Leader: 'Team strength +10%.',
-  Tactician: 'Team strength +8%.',
-  Brute: '+15% power when attacking.',
-  Tank: '+15% power when defending. Half the chance of injury or death.',
-  Swift: '+5% power. Hard to capture.',
-  Flyer: 'Can strike any Earth region, adjacent or not.',
-  Stealth: 'Better at schemes and recruiting. Hard to capture.',
-  Mystic: '+25% power in cosmic realms and against the Void.',
-  Tech: '+10% power when defending. Fortifying costs less.',
-  Healer: 'Allies on the same mission are injured less and recover faster.',
-  Merciless: 'Enemies who lose to this team are far more likely to die.',
-  Code: 'Refuses to kill: defeated enemies are much more likely to survive.',
-  Immortal: 'Cannot die. Can only be banished or sealed away.',
+// ---------------- Map regions ----------------
+const US_REGIONS = {
+  northeast: { name: 'Northeast', cities: ['New York', 'Boston', 'Philadelphia', 'Pittsburgh'] },
+  capital: { name: 'Capital Region', cities: ['Washington, D.C.', 'Baltimore', 'Richmond', 'Charlotte'] },
+  southeast: { name: 'Southeast', cities: ['Atlanta', 'Miami', 'Nashville', 'Orlando'] },
+  lakes: { name: 'Great Lakes', cities: ['Chicago', 'Detroit', 'Cleveland', 'Minneapolis'] },
+  heartland: { name: 'Heartland', cities: ['Kansas City', 'St. Louis', 'Omaha', 'Oklahoma City'] },
+  gulf: { name: 'Gulf & Southwest', cities: ['Houston', 'Dallas', 'New Orleans', 'Albuquerque'] },
+  mountain: { name: 'Mountain West', cities: ['Denver', 'Las Vegas', 'Phoenix', 'Salt Lake City'] },
+  pacific: { name: 'Pacific Coast', cities: ['Los Angeles', 'San Francisco', 'Seattle', 'Portland'] },
+};
+const HQ_REGION = 'capital';
+
+const WORLD_REGIONS = {
+  namerica: { name: 'North America', cities: ['Toronto', 'Mexico City', 'Havana', 'Vancouver'] },
+  samerica: { name: 'South America', cities: ['São Paulo', 'Buenos Aires', 'Bogotá', 'Lima'] },
+  weurope: { name: 'Western Europe', cities: ['London', 'Paris', 'Berlin', 'Rome'] },
+  eeurope: { name: 'Eastern Europe', cities: ['Warsaw', 'Kyiv', 'Bucharest', 'Athens'] },
+  russia: { name: 'Russia', cities: ['Moscow', 'St. Petersburg', 'Novosibirsk', 'Vladivostok'] },
+  mideast: { name: 'Middle East', cities: ['Istanbul', 'Tehran', 'Riyadh', 'Dubai'] },
+  nafrica: { name: 'North Africa & Sahel', cities: ['Cairo', 'Casablanca', 'Algiers', 'Khartoum'] },
+  wafrica: { name: 'West & Central Africa', cities: ['Lagos', 'Accra', 'Dakar', 'Abidjan'] },
+  safrica: { name: 'East & Southern Africa', cities: ['Nairobi', 'Johannesburg', 'Addis Ababa', 'Kinshasa'] },
+  casia: { name: 'Central Asia', cities: ['Almaty', 'Tashkent', 'Kabul', 'Bishkek'] },
+  sasia: { name: 'South Asia', cities: ['Mumbai', 'Delhi', 'Karachi', 'Dhaka'] },
+  easia: { name: 'East Asia', cities: ['Beijing', 'Tokyo', 'Shanghai', 'Seoul'] },
+  seasia: { name: 'Southeast Asia', cities: ['Jakarta', 'Manila', 'Bangkok', 'Singapore'] },
+  oceania: { name: 'Oceania', cities: ['Sydney', 'Auckland', 'Melbourne', 'Port Moresby'] },
 };
 
-const PERKS = {
-  Beacon: 'Patrols raise stability 50% more.',
-  Dominion: 'Conquered regions never drop below 35 stability. +10% attack power.',
-  Racket: '+25% funds income. Schemes steal twice as much.',
-  Shadows: 'Schemes and recruiting +15%. Prisoners are taken twice as often.',
-  Unity: 'Diplomacy costs 30% less. +3 influence per coalition partner.',
-  'Self-Made': '+30% experience from every source.',
-  Hunger: 'Spawns Voidborn every turn.',
+// Stylized space map. deep = needs the Fold Drive.
+const SPACE_NODES = {
+  orbit: { name: 'Earth Orbit', x: 120, y: 260, deep: false },
+  moon: { name: 'The Moon', x: 230, y: 170, deep: false },
+  mars: { name: 'Mars', x: 360, y: 300, deep: false },
+  belt: { name: 'Asteroid Belt', x: 470, y: 190, deep: false },
+  europa: { name: 'Europa', x: 590, y: 320, deep: false },
+  proxima: { name: 'Proxima Centauri', x: 700, y: 140, deep: true },
+  vashti: { name: 'Vashti Frontier', x: 800, y: 300, deep: true },
+  core: { name: 'Galactic Core', x: 900, y: 170, deep: true },
+  rim: { name: 'The Rim', x: 940, y: 400, deep: true },
 };
 
-// ---------------- Regions ----------------
-const REGION_DEFS = [
-  { id: 'pacific', name: 'Pacific Reach', x: 135, y: 260, funds: 22, inf: 3, garrison: 45, desc: 'Tech campuses and fault lines along the western seaboard.' },
-  { id: 'meridian', name: 'Meridian City', x: 270, y: 235, funds: 32, inf: 6, garrison: 60, desc: 'Ground zero of the Meridian Event. The most watched skyline on Earth.' },
-  { id: 'atlantica', name: 'Atlantica Deep', x: 385, y: 335, funds: 16, inf: 4, garrison: 65, desc: 'A drowned kingdom beneath the Atlantic, newly returned to the surface world.' },
-  { id: 'ironbasin', name: 'Iron Basin', x: 290, y: 455, funds: 24, inf: 3, garrison: 45, desc: 'Mines, megacities and cartel money stretching down the southern continent.' },
-  { id: 'frostfall', name: 'Frostfall', x: 505, y: 575, funds: 14, inf: 2, garrison: 40, desc: 'An Antarctic research zone sitting on the largest Ember deposit ever found.' },
-  { id: 'albion', name: 'Old Albion', x: 475, y: 205, funds: 26, inf: 6, garrison: 55, desc: 'Ancient cities where the walls between worlds are thinnest.' },
-  { id: 'steppe', name: 'Steppe Dominion', x: 665, y: 175, funds: 24, inf: 4, garrison: 65, desc: 'A militarized frontier of fortress-cities and frozen rail lines.' },
-  { id: 'nile', name: 'Nile Federation', x: 580, y: 305, funds: 22, inf: 5, garrison: 50, desc: 'Desert capitals guarding tombs older than any empire.' },
-  { id: 'sahel', name: 'Sahel Crown', x: 495, y: 430, funds: 20, inf: 4, garrison: 45, desc: 'A rising union of nations rich in Ember-touched ore.' },
-  { id: 'monsoon', name: 'Monsoon League', x: 705, y: 345, funds: 26, inf: 5, garrison: 50, desc: "A billion voices, a thousand temples and the planet's fastest-growing cities." },
-  { id: 'jade', name: 'Jade Coast', x: 830, y: 250, funds: 30, inf: 5, garrison: 55, desc: 'Neon harbors and robotics foundries along the eastern sea.' },
-  { id: 'coral', name: 'Coral Archipelago', x: 860, y: 460, funds: 18, inf: 3, garrison: 40, desc: 'Thousands of islands, and the pirate-kings who rule the water between them.' },
-  // ---- beyond Earth (unlocked by the story) ----
-  { id: 'veil', name: 'The Veil', x: 150, y: 70, funds: 10, inf: 10, garrison: 110, cosmic: true, desc: 'A mirrored dimension of thought and sorcery, bordering Old Albion.' },
-  { id: 'luna', name: 'Lunar Citadel', x: 360, y: 62, funds: 20, inf: 6, garrison: 100, cosmic: true, desc: 'An ancient fortress on the far side of the Moon. Someone built it long before us.' },
-  { id: 'red', name: 'Red Expanse', x: 565, y: 78, funds: 24, inf: 4, garrison: 120, cosmic: true, desc: 'Mars, ruled by exiled warlords and forgotten war machines.' },
-  { id: 'starforge', name: 'Starforge Nexus', x: 760, y: 60, funds: 30, inf: 6, garrison: 140, cosmic: true, desc: 'A dying star, caged to forge weapons for gods.' },
-  { id: 'throne', name: 'Throne of the Void', x: 915, y: 88, funds: 20, inf: 12, garrison: 170, cosmic: true, desc: 'The seat of the Hollow King, at the edge of everything.' },
-];
-
-const ADJ_PAIRS = [
-  ['pacific', 'meridian'], ['pacific', 'ironbasin'], ['pacific', 'jade'], ['pacific', 'coral'],
-  ['meridian', 'atlantica'], ['meridian', 'ironbasin'], ['meridian', 'albion'],
-  ['atlantica', 'ironbasin'], ['atlantica', 'albion'], ['atlantica', 'sahel'],
-  ['ironbasin', 'frostfall'], ['ironbasin', 'sahel'],
-  ['frostfall', 'sahel'], ['frostfall', 'coral'],
-  ['albion', 'steppe'], ['albion', 'nile'],
-  ['steppe', 'nile'], ['steppe', 'jade'], ['steppe', 'monsoon'],
-  ['nile', 'sahel'], ['nile', 'monsoon'],
-  ['monsoon', 'jade'], ['monsoon', 'coral'],
-  ['jade', 'coral'],
-  // cosmic links
-  ['veil', 'albion'], ['veil', 'luna'], ['veil', 'throne'],
-  ['luna', 'meridian'], ['luna', 'jade'], ['luna', 'red'],
-  ['red', 'starforge'], ['starforge', 'throne'],
-];
-
-// ---------------- Factions ----------------
-const FACTION_DEFS = [
-  {
-    id: 'sentinel', name: 'Sentinel Vanguard', align: 'hero', color: '#3b82f6', perk: 'Beacon', aggression: 0.35,
-    regions: ['meridian', 'pacific'], leader: 'aegis',
-    pitch: "What's left of the Sentinel Accord. They're sworn to protect, but bleeding members and trust.",
-  },
-  {
-    id: 'obsidian', name: 'The Obsidian Hand', align: 'villain', color: '#a855f7', perk: 'Dominion', aggression: 0.8,
-    regions: ['steppe', 'nile'], leader: 'regent',
-    pitch: 'A sorcerous empire-in-waiting that believes the world needs a single ruler: the Regent.',
-  },
-  {
-    id: 'crimson', name: 'Crimson Syndicate', align: 'villain', color: '#ef4444', perk: 'Racket', aggression: 0.55,
-    regions: ['ironbasin'], leader: 'ledger',
-    pitch: 'Crime as a business model. Every hero has a price, and the Syndicate keeps the books.',
-  },
-  {
-    id: 'wardens', name: 'The Gray Wardens', align: 'anti', color: '#94a3b8', perk: 'Shadows', aggression: 0.5,
-    regions: ['albion'], leader: 'vigil',
-    pitch: "Vigilantes who do what the Accord wouldn't. Results matter. Methods don't.",
-  },
-  {
-    id: 'dawnstar', name: 'Dawnstar Collective', align: 'hero', color: '#f59e0b', perk: 'Unity', aggression: 0.3,
-    regions: ['jade', 'coral'], leader: 'sunhawk',
-    pitch: 'A coalition of hero teams from across the eastern hemisphere. Idealists with real reach.',
-  },
-  {
-    id: 'void', name: 'The Hollow Host', align: 'villain', color: '#14b8a6', perk: 'Hunger', aggression: 0.9,
-    regions: [], leader: 'hollowking', hidden: true,
-    pitch: 'An empire of nothing that consumes worlds.',
-  },
-];
-
-// Characters that can start as your independent leader
-const INDIE_STARTS = ['atlas', 'nephthys', 'kalira', 'leviathan'];
-
-// ---------------- Characters ----------------
-// [id, alias, realName, align, tier, power, traits, faction|null, region (where free agents are found), bio]
-const CHAR_DEFS = [
-  // Sentinel Vanguard
-  ['aegis', 'Aegis Prime', 'Elena Vasquez', 'hero', 3, 74, ['Leader', 'Code', 'Tank'], 'sentinel', null, 'Paragon\'s second-in-command. Now she carries his shield and his enemies.'],
-  ['volt', 'Volt Runner', 'Danny Okafor', 'hero', 2, 38, ['Swift'], 'sentinel', null, 'Fastest man in Meridian, and he never stops talking.'],
-  ['bastion', 'Bastion', 'Marcus Bell', 'hero', 2, 45, ['Tank'], 'sentinel', null, 'A firefighter whose skin turned to living granite.'],
-  ['lumen', 'Lumen', 'Iris Calloway', 'hero', 2, 34, ['Healer', 'Flyer'], 'sentinel', null, 'Bends light into hard shapes and broken bones back into place.'],
-  ['nightjar', 'Nightjar', 'Sam Reyes', 'hero', 1, 18, ['Stealth', 'Code'], 'sentinel', null, 'A teenage vigilante who joined the Vanguard on a dare.'],
-  ['patchwork', 'Patchwork', 'Theo Lund', 'hero', 1, 15, ['Tech'], 'sentinel', null, 'Builds suits out of scrapyard junk. They mostly work.'],
-  // Obsidian Hand
-  ['regent', 'The Regent', 'Malvora Kain', 'villain', 3, 80, ['Leader', 'Mystic', 'Merciless'], 'obsidian', null, 'A sorceress-queen who has ruled the Steppe from the shadows for forty years.'],
-  ['dread', 'Dread Engine', 'Viktor Sorn', 'villain', 3, 68, ['Tank', 'Brute'], 'obsidian', null, 'A soldier welded inside a walking war machine.'],
-  ['hexwidow', 'Hexwidow', 'Ana Morozova', 'villain', 2, 40, ['Mystic', 'Stealth'], 'obsidian', null, 'Weaves curses into silk. The Regent\'s favorite assassin.'],
-  ['gravemaw', 'Gravemaw', 'Unknown', 'villain', 2, 44, ['Brute', 'Merciless'], 'obsidian', null, 'Something that crawled out of an Ember crater, hungry.'],
-  ['shardling', 'Shardling', 'Pyotr Vance', 'villain', 1, 16, ['Stealth'], 'obsidian', null, 'Turns into a cloud of glass splinters.'],
-  ['cinderjaw', 'Cinderjaw', 'Boris Kell', 'villain', 1, 21, ['Brute'], 'obsidian', null, 'Breathes fire. Doesn\'t think much.'],
-  // Crimson Syndicate
-  ['ledger', 'The Ledger', 'Carmine Vale', 'villain', 2, 42, ['Leader', 'Tactician'], 'crimson', null, 'Remembers every debt ever owed. Predicts the future 4.6 seconds ahead.'],
-  ['razorline', 'Razorline', 'Sofia Dren', 'villain', 2, 37, ['Swift', 'Merciless'], 'crimson', null, 'Monofilament wires and no remorse.'],
-  ['mirrorman', 'Mirrorman', 'Luis Ortega', 'villain', 2, 33, ['Stealth'], 'crimson', null, 'Steps through any reflection on Earth.'],
-  ['torque', 'Torque', 'Hank Brody', 'villain', 1, 23, ['Brute'], 'crimson', null, 'Super-strong enforcer with a gambling problem.'],
-  ['glasshand', 'Glasshand', 'Mei Sato', 'villain', 1, 15, ['Tech'], 'crimson', null, 'Hacker who can feel electricity.'],
-  ['payday', 'Payday', 'Ricky Moss', 'anti', 1, 18, ['Stealth'], 'crimson', null, 'A mercenary. He\'s loyal to whoever paid him last.'],
-  // Gray Wardens
-  ['vigil', 'Vigil', 'Ronan Hale', 'anti', 3, 64, ['Tactician', 'Stealth', 'Merciless'], 'wardens', null, 'An ex-Sentinel who walked away when the rules got people killed.'],
-  ['blackthorn', 'Black Thorn', 'Mira Quell', 'anti', 2, 40, ['Mystic'], 'wardens', null, 'A witch-hunter who became what she hunted.'],
-  ['ironjack', 'Ironclad Jack', 'Jack Mercer', 'anti', 2, 42, ['Tank', 'Tech'], 'wardens', null, 'A powered-armor veteran with one good eye.'],
-  ['wraithe', 'Wraithe', 'Unknown', 'anti', 2, 37, ['Stealth', 'Merciless'], 'wardens', null, 'Nobody has seen her face and lived to describe it.'],
-  ['rook', 'Rook', 'Dev Patel', 'anti', 1, 18, ['Tactician'], 'wardens', null, 'Street-level strategist. Always three moves ahead.'],
-  // Dawnstar Collective
-  ['sunhawk', 'Sunhawk', 'Kenji Arata', 'hero', 3, 70, ['Leader', 'Flyer'], 'dawnstar', null, 'Solar-powered and endlessly optimistic. He believes in everyone.'],
-  ['monsoonq', 'Monsoon Queen', 'Priya Deshmukh', 'hero', 2, 47, ['Mystic', 'Flyer'], 'dawnstar', null, 'Commands the storms of the southern seas.'],
-  ['tidecaller', 'Tidecaller', 'Lea Moana', 'hero', 2, 37, ['Mystic'], 'dawnstar', null, 'Speaks to the ocean, and sometimes it answers.'],
-  ['circuit', 'Circuit Saint', 'Ji-woo Han', 'hero', 2, 34, ['Tech', 'Healer'], 'dawnstar', null, 'A nanotech surgeon who works on the front lines.'],
-  ['kitefox', 'Kitefox', 'Mai Linh', 'hero', 1, 16, ['Swift'], 'dawnstar', null, 'Parkour prodigy with a reckless streak.'],
-  // Free agents on Earth
-  ['atlas', 'Atlas Unbound', 'Ade Okonkwo', 'hero', 3, 70, ['Tank', 'Code', 'Leader'], null, 'sahel', 'He once held up a collapsing dam for nine hours. He won\'t join anyone he can\'t believe in.'],
-  ['nephthys', 'Queen Nephthys', 'Samira Haddad', 'anti', 3, 66, ['Mystic', 'Leader'], null, 'nile', 'Heir to a dead goddess. She protects her people, and only her people.'],
-  ['leviathan', "Leviathan's Heir", 'Prince Maren', 'anti', 3, 64, ['Tank', 'Leader'], null, 'atlantica', 'The exiled crown prince of Atlantica Deep.'],
-  ['kalira', 'Kali-Ra', 'Nameless', 'villain', 3, 72, ['Merciless', 'Mystic', 'Leader'], null, 'monsoon', 'A war-spirit wearing a human body like a borrowed coat.'],
-  ['coldsnap', 'Coldsnap', 'Freya Lind', 'anti', 2, 36, ['Tech'], null, 'frostfall', 'A cryo-engineer who froze her old bosses solid.'],
-  ['riptide', 'Riptide', 'Kai Navarro', 'hero', 1, 18, ['Swift'], null, 'coral', 'Surfs tidal waves he makes himself.'],
-  ['ghostproto', 'Ghost Protocol', 'Unknown', 'villain', 2, 34, ['Tech', 'Stealth'], null, 'pacific', 'An AI that escaped a lab and learned to want things.'],
-  ['bonesaw', 'Bonesaw Betty', 'Betty Kroll', 'villain', 1, 20, ['Merciless', 'Brute'], null, 'ironbasin', 'Cage-fight champion with bone-blades.'],
-  ['starling', 'Starling', 'Ava Brooks', 'hero', 1, 15, ['Flyer', 'Healer'], null, 'meridian', 'A sixteen-year-old with wings and a first-aid certificate.'],
-  ['mantis', 'Mantis', 'Ren Takeda', 'anti', 2, 39, ['Swift', 'Merciless'], null, 'jade', 'Retired assassin who keeps getting pulled back in.'],
-  ['thunder', 'Old Man Thunder', 'Elias Crane', 'hero', 2, 46, ['Mystic'], null, 'albion', 'Was a hero before heroes were cool. Still throws lightning.'],
-  ['sable', 'Sable', 'Nadia Volkov', 'anti', 1, 17, ['Stealth'], null, 'steppe', 'Thief, spy and occasional saint.'],
-  ['quiet', 'The Quiet', 'Unknown', 'anti', 2, 41, ['Stealth', 'Merciless'], null, 'albion', 'Erases sound. Erases people.'],
-  ['pyre', 'Pyre', 'Omar Said', 'hero', 2, 40, ['Flyer'], null, 'nile', 'A walking bonfire with a gentle heart.'],
-  ['brickhouse', 'Brickhouse', 'Delia Grant', 'hero', 2, 43, ['Tank', 'Brute'], null, 'ironbasin', 'Retired wrestler. Unretired.'],
-  ['hookjaw', 'Hookjaw', 'Silas Crane', 'villain', 2, 38, ['Brute', 'Swift'], null, 'coral', 'A shark-man pirate-king of the archipelago.'],
-  // Cosmic free agents (appear when the cosmos opens)
-  ['seraph', 'Nova Seraph', 'Lyra Vey', 'hero', 4, 140, ['Flyer', 'Code', 'Immortal'], null, 'luna', 'The last guardian of the Lunar Citadel. She has waited ten thousand years for someone worthy.'],
-  ['kragg', 'Warlord Kragg', 'Kragg of the Ninth Pit', 'villain', 4, 150, ['Brute', 'Merciless', 'Immortal'], null, 'red', 'Conqueror of Mars. He will serve anyone strong enough to impress him.'],
-  ['oracle', 'Oracle of Ash', 'Unknown', 'anti', 4, 130, ['Mystic', 'Immortal'], null, 'red', 'She has seen how every timeline ends. She is very tired.'],
-  // The Hollow Host
-  ['hollowking', 'The Hollow King', 'The End of All Things', 'villain', 4, 240, ['Leader', 'Mystic', 'Merciless', 'Immortal'], 'void', null, 'A hunger shaped like a king. He has eaten nine universes.'],
-  ['herald', 'Herald of Silence', 'Former Name Unknown', 'villain', 3, 85, ['Merciless', 'Swift'], 'void', null, 'The voice of the Hollow King. She speaks, and worlds fall quiet.'],
-  ['entropy', 'Lady Entropy', 'Unknown', 'villain', 4, 150, ['Mystic', 'Immortal'], 'void', null, 'Everything decays. She just makes it go faster.'],
-];
-
-// Generated-character name parts (for Ember Storms, successors, etc.)
-const NAME_PARTS = {
-  pre: ['Iron', 'Night', 'Storm', 'Blaze', 'Silver', 'Shadow', 'Quantum', 'Crimson', 'Glacier', 'Echo', 'Static', 'Ember', 'Vortex', 'Titan', 'Hollow', 'Neon', 'Gale', 'Onyx', 'Solar', 'Rust'],
-  suf: ['wing', 'fist', 'blade', 'shade', 'spark', 'heart', 'storm', 'fang', 'shield', 'walker', 'born', 'flare', 'lash', 'veil', 'strike', 'hound', 'crown', 'wolf'],
-  first: ['Alex', 'Jordan', 'Sam', 'Riley', 'Morgan', 'Casey', 'Taylor', 'Quinn', 'Nia', 'Omar', 'Lena', 'Mateo', 'Yuki', 'Ivan', 'Zara', 'Kofi', 'Ines', 'Arjun', 'Hana', 'Leo'],
-  last: ['Cruz', 'Okoye', 'Park', 'Novak', 'Silva', 'Hart', 'Mensah', 'Kowal', 'Reyes', 'Ito', 'Nkosi', 'Ferro', 'Lindqvist', 'Rao', 'Duarte', 'Black', 'Moreau', 'Adeyemi'],
+// ---------------- Personnel ----------------
+const HERO_TYPES = {
+  agent: { label: 'Agent', icon: '🕴', upkeep: 0.5, death: 0.22, color: '#64748b' },
+  soldier: { label: 'Super Soldier', icon: '🛡', upkeep: 1.5, death: 0.12, color: '#2563eb' },
+  abnormal: { label: 'Abnormal', icon: '✦', upkeep: 2, death: 0.1, color: '#9333ea' },
+  galactic: { label: 'Galactic', icon: '☄', upkeep: 4, death: 0.05, color: '#ea580c' },
+  construct: { label: 'Construct', icon: '⚙', upkeep: 1, death: 0.15, color: '#0d9488' },
 };
-const RANDOM_TRAITS = ['Swift', 'Brute', 'Tank', 'Stealth', 'Tech', 'Mystic', 'Flyer', 'Healer', 'Tactician', 'Merciless', 'Code'];
+// Tier from raw power. Cosmic (5+) can't die.
+const TIERS = [
+  { min: 0, name: 'Street' },
+  { min: 40, name: 'Enhanced' },
+  { min: 110, name: 'Superhuman' },
+  { min: 400, name: 'Titan' },
+  { min: 1200, name: 'Cosmic' },
+  { min: 6000, name: 'Abstract' },
+];
+
+const TRAITS = {
+  Leader: 'Team power +10%.',
+  Tactician: 'Team power +8%. Better odds on crime incidents.',
+  Tech: '+10% power.',
+  Tank: 'Rarely injured. Half the chance of dying.',
+  Speedster: 'Team power +5%. Gets the team home: injuries are less likely.',
+  Blaster: '+20% power against threats over 500.',
+  Psychic: '+20% recruitment chance on leads.',
+  Healer: 'Halves injuries for the whole team.',
+  Phaser: 'Almost impossible to kill.',
+  Teleporter: 'Can deploy anywhere on Earth, even before you have global reach.',
+  Charismatic: '+15% recruitment chance on leads.',
+  Unstable: 'Powerful, but may lose control: small chance of collateral damage.',
+};
+
+const ABNORMAL_POWERS = [
+  { power: 'pyrokinesis', trait: 'Blaster', names: ['Cinder', 'Kindle', 'Wildfire', 'Scorch', 'Ashfall'] },
+  { power: 'magnetism', trait: 'Blaster', names: ['Lodestone', 'Polarity', 'Ferrous', 'Fieldline'] },
+  { power: 'telepathy', trait: 'Psychic', names: ['Whisper', 'Cortex', 'Lucid', 'Murmur'] },
+  { power: 'super strength', trait: 'Tank', names: ['Anvil', 'Boulder', 'Monolith', 'Granite'] },
+  { power: 'super speed', trait: 'Speedster', names: ['Blur', 'Streak', 'Slipstream', 'Redline'] },
+  { power: 'intangibility', trait: 'Phaser', names: ['Wisp', 'Glimmer', 'Driftwalker', 'Haze'] },
+  { power: 'weather control', trait: 'Blaster', names: ['Squall', 'Cyclone', 'Monsoon', 'Thunderhead'] },
+  { power: 'teleportation', trait: 'Teleporter', names: ['Blink', 'Jaunt', 'Elsewhere', 'Fold'] },
+  { power: 'healing touch', trait: 'Healer', names: ['Mender', 'Solace', 'Lifeline', 'Balm'] },
+  { power: 'density control', trait: 'Tank', names: ['Ballast', 'Leadfoot', 'Bedrock'] },
+  { power: 'sonic screams', trait: 'Blaster', names: ['Banshee Girl', 'Resonance', 'Shatter'] },
+  { power: 'precognition', trait: 'Tactician', names: ['Augur', 'Foresight', 'Sibyl'] },
+];
+
+const NAMES = {
+  first: ['Dana', 'Marcus', 'Elena', 'Tom', 'Aisha', 'Ray', 'Nina', 'Carlos', 'Grace', 'Owen', 'Priya', 'Luis', 'Hannah', 'Devon', 'Mei', 'Jamal', 'Sofia', 'Eli', 'Rosa', 'Kenji', 'Tess', 'Andre', 'Lena', 'Malik', 'Ivy', 'Victor', 'Noor', 'Caleb', 'Zoe', 'Felix'],
+  last: ['Reyes', 'Cole', 'Hart', 'Okafor', 'Novak', 'Brooks', 'Park', 'Duarte', 'Walsh', 'Mercer', 'Singh', 'Ortega', 'Kim', 'Vance', 'Holt', 'Bishop', 'Calloway', 'Nguyen', 'Ford', 'Adler', 'Moreno', 'Sato', 'Grant', 'Pierce', 'Lund', 'Hale'],
+  soldier: ['Bulwark', 'Halberd', 'Sentry', 'Longbow', 'Rampart', 'Gauntlet', 'Paladin', 'Ironside', 'Outrider', 'Lancer', 'Breaker', 'Bastion', 'Vanguard', 'Aegis', 'Spearhead', 'Redoubt', 'Torchbearer', 'Keystone', 'Liberty', 'Overwatch'],
+};
+
+// Galactic heroes found through deep-space leads
+const GALACTIC_HEROES = [
+  { alias: 'Orrin Vael', name: 'Starborn Exile', power: 900, traits: ['Blaster'], bio: 'A soldier of a dead star-empire, looking for a cause worth dying for.', deep: false },
+  { alias: 'Kestrel', name: 'of the Shattered Choir', power: 1100, traits: ['Speedster', 'Healer'], bio: 'The last voice of a choir that sang suns into being.', deep: false },
+  { alias: 'Ixa', name: 'Last of the Shapers', power: 800, traits: ['Phaser', 'Psychic'], bio: 'A shapeshifter whose people turned to conquest. She refused.', deep: false },
+  { alias: 'Nyx-9', name: 'Living Nebula', power: 2200, traits: ['Blaster', 'Phaser'], bio: 'A gas cloud that became aware, and curious about small warm things.', deep: true },
+  { alias: 'Brother Halcyon', name: 'Monk of the Still Light', power: 2600, traits: ['Leader', 'Healer'], bio: 'He has meditated at the edge of a black hole for nine hundred years.', deep: true },
+  { alias: 'The Quiet Titan', name: 'Unknown', power: 3500, traits: ['Tank'], bio: 'Twelve kilometers tall when it wants to be. It has never spoken.', deep: true },
+];
+
+// ---------------- Facilities ----------------
+// cost in $M per level (index 0 = building level 1), time in turns
+const FACILITIES = {
+  command: { name: 'Command Center', icon: '🛰', max: 3, cost: [0, 30, 80], time: [0, 3, 5], desc: ['', 'Lets you run 6 missions per turn and earns +2 influence per turn.', 'Lets you run 9 missions per turn, earns +4 influence per turn, and is needed for orbital ops.'], base: 1 },
+  training: { name: 'Hero Wing', icon: '🏋', max: 3, cost: [12, 30, 70], time: [2, 3, 4], desc: ['Train heroes (+30 XP/turn). Required for the super soldier program.', 'Training gives +50 XP/turn, and soldiers are ready 1 turn faster.', 'Training gives +80 XP/turn. Soldiers come out 20% stronger.'] },
+  rnd: { name: 'R&D Lab', icon: '🧪', max: 3, cost: [0, 20, 60], time: [0, 3, 5], desc: ['Research: 8 points per turn.', 'Research: 20 points per turn.', 'Research: 40 points per turn.'], base: 1 },
+  medical: { name: 'Medical Bay', icon: '⚕', max: 3, cost: [10, 25, 50], time: [2, 3, 4], desc: ['Heroes heal 1 extra turn per turn. Death chance -20%.', 'Death chance -35%.', 'Death chance -50%.'] },
+  beacon: { name: 'Beacon Array', icon: '📡', max: 3, cost: [20, 40, 90], time: [3, 4, 5], desc: ['Detects abnormals: new recruitment leads, +2 intel per turn.', 'More and stronger leads, +4 intel per turn.', 'Detects signals from deep space, +6 intel per turn.'], req: 'beacon' },
+  containment: { name: 'Containment', icon: '🔒', max: 3, cost: [10, 30, 60], time: [2, 3, 4], desc: ['Holds 2 captured villains.', 'Holds 5 captured villains. Fewer breaches.', 'Holds 10 captured villains. Breaches are rare.'] },
+  hangar: { name: 'Hangar', icon: '✈', max: 3, cost: [25, 45, 120], time: [3, 4, 6], desc: ['Global reach: deploy heroes anywhere on Earth.', 'Faster deployments: +1 turn on every overseas deadline.', 'Orbital launch: reach space (requires Orbital Launch Systems).'], req: 'globalops' },
+  quarters: { name: 'Quarters', icon: '🛏', max: 3, cost: [8, 20, 45], time: [1, 2, 3], desc: ['Roster capacity 12.', 'Roster capacity 18.', 'Roster capacity 26.'] },
+};
+const ROSTER_CAP = [8, 12, 18, 26];
+const CONTAIN_CAP = [0, 2, 5, 10];
+const RP_BY_LAB = [3, 8, 20, 40];
+const MISSIONS_BY_CMD = [3, 4, 6, 9];
+
+// ---------------- Research ----------------
+const RESEARCH = [
+  { id: 'tactics', name: 'Tactical Doctrine', cost: 25, req: [], desc: 'Agents +15% power.' },
+  { id: 'forensics', name: 'Forensic Analytics', cost: 30, req: [], desc: '+1 intel per turn. Crime incidents give you 1 extra turn.' },
+  { id: 'serum1', name: 'Project Vanguard: Super Soldier Serum', cost: 90, req: [], desc: 'Create super soldiers. Begins Phase 2.', milestone: true },
+  { id: 'exo', name: 'Exo-Armor Mk I', cost: 70, req: ['tactics'], desc: 'Agents +40% power, super soldiers +15%.' },
+  { id: 'beacon', name: 'Abnormal Signature Theory', cost: 80, req: ['serum1'], desc: 'Lets you build the Beacon Array to find abnormals.' },
+  { id: 'globalops', name: 'Global Operations Doctrine', cost: 120, req: ['serum1'], desc: 'Lets you build the Hangar for missions anywhere on Earth.' },
+  { id: 'suppress', name: 'Power Suppression Fields', cost: 110, req: ['beacon'], desc: 'Containment can hold superhuman-tier villains.' },
+  { id: 'serum2', name: 'Serum II', cost: 160, req: ['serum1'], desc: 'All super soldiers x1.8 power.' },
+  { id: 'gene', name: 'Gene Amplification', cost: 180, req: ['beacon'], desc: 'All abnormals +30% power.' },
+  { id: 'counterintel', name: 'Counter-Intelligence Division', cost: 150, req: ['globalops'], desc: 'Rival sabotage halved. +2 intel per turn.' },
+  { id: 'exo2', name: 'Exo-Armor Mk V', cost: 260, req: ['exo', 'serum2'], desc: 'Agents and constructs x2 power.' },
+  { id: 'serum3', name: 'Serum III: Titan Protocol', cost: 420, req: ['serum2', 'gene'], desc: 'All super soldiers x2 more power.' },
+  { id: 'orbital', name: 'Orbital Launch Systems', cost: 300, req: ['globalops'], desc: 'Hangar level 3 reaches space. Required for First Contact operations.' },
+  { id: 'xeno', name: 'Xenolinguistics', cost: 280, req: ['orbital'], desc: 'Recruit galactic heroes. +30% chance on space leads.' },
+  { id: 'vashtitech', name: 'Reverse-Engineered Vashti Tech', cost: 450, req: ['xeno'], desc: 'Every hero +25% power.' },
+  { id: 'fold', name: 'Fold Drive', cost: 500, req: ['xeno'], desc: 'Reach deep space: Proxima, the Vashti Frontier and beyond.' },
+  { id: 'anchor', name: 'Reality Anchors', cost: 650, req: ['vashtitech'], desc: 'Without these, reality-warping threats are 3x stronger.' },
+  { id: 'ascension', name: 'Ascension Protocol', cost: 1000, req: ['anchor', 'serum3'], desc: 'Every hero x1.6 power. The final step.' },
+];
+
+// ---------------- Rival institutions ----------------
+const ORGS = [
+  { id: 'crown', name: 'Crown Division', home: 'weurope', color: '#dc2626', leader: 'Director Margaret Ashdown', style: 'diplomatic', power: 180, growth: 0.035,
+    heroes: [['Lionheart', 140], ['Dame Tempest', 120], ['Spitfire', 70]], pitch: "Britain's century-old secret service for the uncanny. Polite, patient and very well connected." },
+  { id: 'zarya', name: 'Project Zarya', home: 'russia', color: '#f97316', leader: 'General Arkady Volkov', style: 'aggressive', power: 220, growth: 0.04,
+    heroes: [['Iron Steppe', 160], ['Tsarina', 130], ['Polar Night', 90]], pitch: 'A Cold War super soldier program that never shut down. It believes strength is the only diplomacy.' },
+  { id: 'tianmen', name: 'Tianmen Bureau', home: 'easia', color: '#eab308', leader: 'Director Wen Lihua', style: 'strategic', power: 200, growth: 0.045,
+    heroes: [['Jade Dragon', 170], ['Celestial Blade', 110], ['Thousand Hands', 100]], pitch: 'Disciplined, patient and thinking fifty years ahead.' },
+  { id: 'okoro', name: 'Okoro Institute', home: 'wafrica', color: '#16a34a', leader: 'Dr. Adaeze Okoro', style: 'idealist', power: 150, growth: 0.04,
+    heroes: [['Sunspear', 130], ['Harmattan', 110], ['River Queen', 100]], pitch: 'A sanctuary and school for abnormals. They protect their own first.' },
+  { id: 'helix', name: 'Helix Consortium', home: 'seasia', color: '#06b6d4', leader: 'CEO Lucien Varga', style: 'ruthless', power: 170, growth: 0.05,
+    heroes: [['Gilt', 120], ['Proxy', 100], ['Mercurion', 110]], pitch: 'A private military megacorp. Heroes as a service, for whoever pays.' },
+];
+const PLAYER_COLOR = '#3b82f6';
+
+// ---------------- Named villains ----------------
+// phase = earliest phase they can appear; map = where; reality = boosted without Reality Anchors
+const VILLAINS = [
+  { id: 'rattler', alias: 'Rattler', power: 38, phase: 1, map: 'us', bio: 'Runs guns up the I-95 corridor. Never sleeps in the same bed twice.' },
+  { id: 'dolores', alias: 'Mama Dolores', power: 52, phase: 1, map: 'us', bio: 'Grandmother, philanthropist, and head of the largest crime family in the Gulf.' },
+  { id: 'sawtooth', alias: 'Sawtooth', power: 66, phase: 1, map: 'us', bio: 'A cage fighter who sharpened his own teeth. Wanted in nine states.' },
+  { id: 'hexkey', alias: 'Hexkey', power: 45, phase: 1, map: 'us', bio: 'A hacker who can turn a city\'s traffic grid into a weapon.' },
+  { id: 'overload', alias: 'Overload', power: 130, phase: 2, map: 'us', bio: 'A failed serum test subject who now glows like a reactor.' },
+  { id: 'mesmer', alias: 'The Mesmer', power: 160, phase: 3, map: 'us', bio: 'An abnormal hypnotist who has a crowd do his robberies for him.' },
+  { id: 'gravel', alias: 'Gravel', power: 210, phase: 3, map: 'us', bio: 'Made of rubble. Grows bigger with every building he knocks down.' },
+  { id: 'kessel', alias: 'Baron Viktor Kessel', power: 850, phase: 4, map: 'world', bio: 'The head of Ouroboros: an old-money terror network that wants to own every superhuman on Earth.' },
+  { id: 'serpentine', alias: 'Serpentine', power: 480, phase: 4, map: 'world', bio: "Ouroboros's chief assassin. Venom that dissolves armor." },
+  { id: 'cartographer', alias: 'The Cartographer', power: 400, phase: 4, map: 'world', bio: 'Can fold a city map and move the city with it.' },
+  { id: 'lazarus', alias: 'Lazarus Engine', power: 700, phase: 5, map: 'world', bio: 'An Ouroboros war machine that rebuilds itself from whatever it destroys.' },
+  { id: 'thessaly', alias: 'Admiral Thessaly Vor', power: 3000, phase: 6, map: 'space', bio: 'Commander of the Vashti vanguard fleet. She has conquered forty worlds.' },
+  { id: 'kaal', alias: 'Kaal the Hunter', power: 2400, phase: 6, map: 'space', bio: 'A bounty hunter who collects powered beings for the Vashti zoos.' },
+  { id: 'shaperqueen', alias: 'The Shaper Queen', power: 4200, phase: 6, map: 'space', bio: 'Ruler of a shapeshifter swarm that hides inside other empires.' },
+  { id: 'unwriter', alias: 'The Unwriter', power: 6000, phase: 7, map: 'us', reality: true, bio: 'A man who learned that reality is just a draft, and started editing.' },
+  { id: 'wardenprime', alias: 'Warden Prime', power: 5000, phase: 7, map: 'world', bio: 'The mind behind the Warden Engines. It has decided all superhumans are a threat.' },
+  { id: 'herald', alias: 'The Herald of the Maw', power: 4500, phase: 7, map: 'space', bio: 'A silver messenger who finds worlds for its master to eat.' },
+];
+const DEVOURER = { id: 'devourer', alias: 'The Devourer', power: 22000, bio: 'A hunger older than galaxies. It eats worlds the way a star burns: without malice and without end.' };
+
+// ---------------- Incident templates ----------------
+// p = [minPhase, maxPhase]; t = threat range; d = deadline range; k = kind
+const INCIDENTS = [
+  // US street crime
+  { map: 'us', p: [1, 3], k: 'crime', t: [12, 30], d: [2, 3], f: 'Armed robbery at a {city} jewelry exchange' },
+  { map: 'us', p: [1, 3], k: 'crime', t: [20, 45], d: [2, 3], f: 'Gang shootout in downtown {city}' },
+  { map: 'us', p: [1, 4], k: 'crime', t: [25, 55], d: [1, 2], f: 'Hostage standoff at a {city} bank' },
+  { map: 'us', p: [1, 3], k: 'crime', t: [30, 60], d: [2, 3], f: 'Illegal arms shipment arriving at the {city} docks' },
+  { map: 'us', p: [1, 3], k: 'crime', t: [40, 75], d: [2, 4], f: 'Cartel convoy moving through the {region}' },
+  { map: 'us', p: [1, 4], k: 'crime', t: [35, 70], d: [1, 2], f: 'Serial bomber targeting {city} transit' },
+  { map: 'us', p: [1, 5], k: 'disaster', t: [20, 60], d: [1, 2], f: 'Chemical plant fire in {city}: civilians trapped' },
+  // US powered
+  { map: 'us', p: [2, 4], k: 'crime', t: [60, 130], d: [2, 3], f: 'Black-market serum knockoffs being sold in {city}' },
+  { map: 'us', p: [2, 5], k: 'crime', t: [70, 150], d: [2, 3], f: 'Powered crew hitting armored trucks in {city}' },
+  { map: 'us', p: [3, 5], k: 'abnormal', t: [80, 170], d: [1, 2], f: 'A frightened abnormal kid is tearing up {city}', lead: true },
+  { map: 'us', p: [3, 6], k: 'crime', t: [60, 130], d: [1, 2], f: 'Anti-abnormal riot in {city}' },
+  { map: 'us', p: [4, 6], k: 'villain', t: [160, 360], d: [2, 3], f: 'Ouroboros cell raiding a {city} research lab' },
+  { map: 'us', p: [5, 7], k: 'crime', t: [400, 900], d: [2, 3], f: 'Warden Engine malfunction in {city}', flag: 'wardens' },
+  { map: 'us', p: [6, 7], k: 'alien', t: [700, 1600], d: [2, 3], f: 'Shaper infiltrators discovered in {city}' },
+  { map: 'us', p: [7, 7], k: 'cosmic', t: [1500, 4000], d: [2, 3], f: 'Reality fracture over {city}', reality: true },
+  // World
+  { map: 'world', p: [4, 6], k: 'crime', t: [100, 260], d: [2, 3], f: 'Terrorist siege in {city}' },
+  { map: 'world', p: [4, 6], k: 'villain', t: [220, 520], d: [2, 4], f: 'Ouroboros weapons lab uncovered near {city}' },
+  { map: 'world', p: [4, 7], k: 'crime', t: [260, 620], d: [2, 3], f: 'Superhuman warlord seizes {city}' },
+  { map: 'world', p: [4, 7], k: 'disaster', t: [80, 220], d: [1, 2], f: 'Earthquake in {city}: rescue needed' },
+  { map: 'world', p: [4, 6], k: 'crime', t: [150, 400], d: [2, 3], f: 'Coup attempt in {city} backed by powered mercenaries' },
+  { map: 'world', p: [4, 6], k: 'abnormal', t: [120, 300], d: [2, 3], f: 'Abnormal refugee crisis in the {region}', lead: true },
+  { map: 'world', p: [6, 7], k: 'alien', t: [800, 2100], d: [2, 3], f: 'Vashti landing party outside {city}' },
+  { map: 'world', p: [7, 7], k: 'cosmic', t: [2000, 5000], d: [2, 3], f: "The Herald's scouts are stripping the {region}" },
+  // Space
+  { map: 'space', p: [6, 7], k: 'alien', t: [500, 1200], d: [2, 4], f: 'Pirates raiding the mining colony on {node}' },
+  { map: 'space', p: [6, 7], k: 'alien', t: [1500, 3500], d: [3, 4], f: 'Vashti outpost under construction on {node}' },
+  { map: 'space', p: [6, 7], k: 'salvage', t: [700, 1500], d: [2, 4], f: 'Derelict alien vessel drifting near {node}' },
+  { map: 'space', p: [6, 7], k: 'alien', t: [1200, 2600], d: [2, 3], f: 'Shaper hive detected on {node}' },
+  { map: 'space', p: [7, 7], k: 'cosmic', t: [3000, 7000], d: [2, 4], f: "The Herald is razing {node}" },
+];
+
+const KIND_META = {
+  crime: { icon: '🚨', label: 'Crime' },
+  disaster: { icon: '🔥', label: 'Rescue' },
+  abnormal: { icon: '✦', label: 'Abnormal' },
+  villain: { icon: '💀', label: 'Villain' },
+  rival: { icon: '⚔', label: 'Rival strike' },
+  alien: { icon: '👽', label: 'Alien' },
+  salvage: { icon: '🛸', label: 'Salvage' },
+  cosmic: { icon: '🌀', label: 'Cosmic' },
+  coalition: { icon: '🤝', label: 'Ally request' },
+  raid: { icon: '🎯', label: 'Your raid' },
+};
+
+// ---------------- Story text ----------------
+const STORY = {
+  intro: (org) => `<p><b>Washington, D.C., January.</b> Crime in American cities has hit a forty-year high. Some of it is ordinary. Some of it isn't: armored trucks torn open by hand, a bank robber who walked through a wall.</p>
+<p>The President has signed an executive order creating <b>${org}</b>, a small federal task force with a big mandate: stop the crimes the police can't. You are its Director.</p>
+<p>You have a handful of agents, an old Army building in the capital, and a budget that depends on results. Pick your fights from the <b>bulletin board</b>, research the future in your <b>R&D lab</b>, and keep Congress and the public on your side.</p>
+<p>Your scientists have a project they want to show you. They're calling it <b>Vanguard</b>.</p>`,
+};
