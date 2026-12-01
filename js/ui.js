@@ -123,21 +123,22 @@ function handleAct(act, id, x, el) {
     case 'improve': msg = actImprove(id); break;
     case 'coalition': msg = actCoalition(id); break;
     case 'peace': msg = actPeace(id); break;
-    case 'war': if (!confirm(`Declare war on ${fname(id)}?`)) return; msg = actWar(id); break;
-    case 'leave': if (!confirm(`Leave your coalition with ${fname(id)}?`)) return; msg = actLeave(id); break;
+    case 'war': askConfirm(`Declare war on ${fname(id)}?`, 'Declare war', () => toast(actWar(id))); return;
+    case 'leave': askConfirm(`Leave your coalition with ${fname(id)}?`, 'Leave coalition', () => toast(actLeave(id))); return;
     case 'broker': msg = actBroker($('#brA').value, $('#brB').value); break;
     case 'release': msg = actRelease(id); break;
     case 'ransom': msg = actRansom(id); break;
     case 'convert': msg = actConvert(id); break;
-    case 'execute': if (!confirm(`Execute ${C(id).alias}? This cannot be undone.`)) return; msg = actExecute(id); break;
+    case 'execute': askConfirm(`Execute ${C(id).alias}? This cannot be undone.`, 'Execute', () => toast(actExecute(id))); return;
     case 'payransom': msg = actPayRansom(id); break;
-    case 'dismiss': if (!confirm(`Dismiss ${C(id).alias} from your faction?`)) return; msg = actDismiss(id); break;
+    case 'dismiss': askConfirm(`Dismiss ${C(id).alias} from your faction?`, 'Dismiss', () => toast(actDismiss(id))); return;
     case 'choice': chooseEvent(+id); closeModal(); renderAll(); showNextModal(); return;
     case 'closereport': UI.showReport = false; closeModal(); showNextModal(); return;
     case 'closemodal': closeModal(); return;
     case 'help': showHelp(); return;
     case 'save': toast(saveGame('manual') ? 'Game saved.' : 'Save failed (storage unavailable).'); return;
-    case 'menu': if (confirm('Return to the title screen? (Your progress is autosaved every turn.)')) { $('#game').classList.add('hidden'); $('#start').classList.remove('hidden'); renderStart(); } return;
+    case 'menu': askConfirm('Return to the title screen? Your progress is autosaved every turn.', 'Go to title screen', () => { $('#game').classList.add('hidden'); $('#start').classList.remove('hidden'); renderStart(); }); return;
+    case 'confirmyes': { const fn = UI.onConfirm; UI.onConfirm = null; closeModal(); if (fn) fn(); renderAll(); showNextModal(); return; }
     case 'continue': G.continued = true; G.over.shown = true; closeModal(); renderAll(); return;
     case 'newgame': closeModal(); $('#game').classList.add('hidden'); $('#start').classList.remove('hidden'); renderStart(); return;
     case 'allidle': {
@@ -473,6 +474,13 @@ function panelGoals() {
 // ---------------- Modals ----------------
 function openModal(html) { $('#modalbox').innerHTML = html; $('#modal').classList.remove('hidden'); $('#modalbox').scrollTop = 0; }
 function closeModal() { $('#modal').classList.add('hidden'); }
+
+// In-page confirmation (browser confirm() dialogs are blocked in some embeds)
+function askConfirm(text, yesLabel, onYes) {
+  UI.onConfirm = onYes;
+  openModal(`<h2>Are you sure?</h2><div class="body">${esc(text)}</div>
+    <div class="start-row"><button class="primary" data-act="confirmyes">${esc(yesLabel)}</button><button data-act="closemodal">Cancel</button></div>`);
+}
 
 function showNextModal() {
   if (UI.showReport) {
