@@ -21,11 +21,11 @@ The cosmic story, characters and hierarchy (God, the Divine Sweat, Prime and Cor
 ## How a turn works (1 turn = 1 week)
 
 - **Bulletin board:** crime and villain cases pinned up with a threat, a deadline and a reward. There are always more than you can handle, so you choose. Ignored cases have consequences: crime rises, villains grow, approval drops, rivals gain influence.
-- **Recruitment board:** leads on agents, abnormals, defectors and galactic heroes, paid for with intel. Unstable abnormals you ignore may become villains. Rival orgs compete for the same people.
+- **Recruitment board:** leads on agents, Offshoots, defectors and Prime Offshoots, paid for with intel (Enden wants cash). Unstable Offshoots you ignore may become villains. Rival orgs compete for the same people.
 - Assign heroes, then **End turn**. Everything resolves automatically from team power against threat, with some luck.
-- **Death:** losing (or winning while badly outmatched) can injure or kill heroes. Cosmic-tier heroes can't die.
+- **Death:** losing (or winning while badly outmatched) can injure or kill heroes. Prime-tier heroes (1200+ power) can't die, except fragile Hope.
 - **Managing power:** budget depends on Approval (the public) and Oversight (Congress). At 0 Oversight you're shut down, and you can choose to go dark and keep fighting.
-- **Base and R&D:** Hero Wing, R&D Lab, Medical Bay, Beacon Array, Containment, Hangar, Quarters and Command Center, plus an 18-project research tree from Tactical Doctrine to the Ascension Protocol.
+- **Base and R&D:** Hero Wing, R&D Lab, Medical Bay, Beacon Array, Containment, Hangar, Quarters and Command Center, plus a 19-project research tree from Tactical Doctrine to the Faith Surge Protocol.
 - **Politics:** world influence, field offices, coalitions (allies lend champions and vote with you, but they make demands and will betray you if ignored), smear campaigns, raids, and World Council resolutions.
 
 ## Code
