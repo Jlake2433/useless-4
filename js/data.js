@@ -6,11 +6,11 @@ const PHASES = [
   null,
   { name: 'Task Force', blurb: 'Fight crime across the United States with ordinary agents.' },
   { name: 'Project Vanguard', blurb: 'Your super soldier program is live. Other nations are racing to catch up.' },
-  { name: 'The Hero Wing', blurb: 'Abnormals, people born with powers, are real. Find them before anyone else does.' },
-  { name: 'Going Global', blurb: 'You are not the only institution doing this. Outmaneuver rival orgs and put down Ouroboros.' },
+  { name: 'The Offshoots', blurb: 'Corrupted Offshoots, the B-list born from the essence of cosmic beings, are appearing everywhere. Find them first.' },
+  { name: 'Going Global', blurb: 'Rival institutions have heroes too, and the Church of the Unknown is gathering belief for something imprisoned.' },
   { name: 'Backlash', blurb: 'You are winning, and everyone has noticed. Rival orgs are coming for you.' },
-  { name: 'First Contact', blurb: 'Earth is not alone. The Vashti Hegemony has arrived.' },
-  { name: 'The Cosmic War', blurb: 'Beings that unmake worlds have turned toward Earth. Become strong enough, fast enough.' },
+  { name: 'The Crying Lady', blurb: 'A cosmic widow made of grief drifts toward Earth. Mortals cannot touch her. The Prime Offshoots begin to stir.' },
+  { name: 'The Coming War', blurb: 'Faith, the First Drip, has broken free. Then comes Grief.' },
 ];
 
 // ---------------- Map regions ----------------
@@ -43,35 +43,34 @@ const WORLD_REGIONS = {
   oceania: { name: 'Oceania', cities: ['Sydney', 'Auckland', 'Melbourne', 'Port Moresby'] },
 };
 
-// Stylized space map. deep = needs the Fold Drive.
+// The Realms map. deep = needs Realm Gates. nospawn = never used for random cases.
 const SPACE_NODES = {
   orbit: { name: 'Earth Orbit', x: 120, y: 260, deep: false },
-  moon: { name: 'The Moon', x: 230, y: 170, deep: false },
-  mars: { name: 'Mars', x: 360, y: 300, deep: false },
-  belt: { name: 'Asteroid Belt', x: 470, y: 190, deep: false },
-  europa: { name: 'Europa', x: 590, y: 320, deep: false },
-  proxima: { name: 'Proxima Centauri', x: 700, y: 140, deep: true },
-  vashti: { name: 'Vashti Frontier', x: 800, y: 300, deep: true },
-  core: { name: 'Galactic Core', x: 900, y: 170, deep: true },
-  rim: { name: 'The Rim', x: 940, y: 400, deep: true },
+  moon: { name: 'The Moon', x: 240, y: 160, deep: false },
+  heavens: { name: 'The Heavens', x: 380, y: 300, deep: false },
+  weeping: { name: 'The Weeping Prison', x: 500, y: 170, deep: false },
+  sealed: { name: 'The Sealed Realm', x: 630, y: 320, deep: true },
+  mind: { name: "Faith's Mind", x: 740, y: 150, deep: true, nospawn: true },
+  lightless: { name: 'The Lightless Realm', x: 850, y: 300, deep: true, nospawn: true },
+  edge: { name: 'The Edge of All Things', x: 940, y: 150, deep: true },
 };
 
 // ---------------- Personnel ----------------
 const HERO_TYPES = {
   agent: { label: 'Agent', icon: '🕴', upkeep: 0.5, death: 0.22, color: '#64748b' },
   soldier: { label: 'Super Soldier', icon: '🛡', upkeep: 1.5, death: 0.12, color: '#2563eb' },
-  abnormal: { label: 'Abnormal', icon: '✦', upkeep: 2, death: 0.1, color: '#9333ea' },
-  galactic: { label: 'Galactic', icon: '☄', upkeep: 4, death: 0.05, color: '#ea580c' },
+  abnormal: { label: 'Offshoot', icon: '✦', upkeep: 2, death: 0.1, color: '#9333ea' },
+  galactic: { label: 'Prime Offshoot', icon: '☄', upkeep: 4, death: 0.05, color: '#ea580c' },
   construct: { label: 'Construct', icon: '⚙', upkeep: 1, death: 0.15, color: '#0d9488' },
 };
-// Tier from raw power. Cosmic (5+) can't die.
+// Tier from raw power. Prime tier and above can't die (with rare exceptions).
 const TIERS = [
   { min: 0, name: 'Street' },
   { min: 40, name: 'Enhanced' },
-  { min: 110, name: 'Superhuman' },
-  { min: 400, name: 'Titan' },
-  { min: 1200, name: 'Cosmic' },
-  { min: 6000, name: 'Abstract' },
+  { min: 110, name: 'B-List' },
+  { min: 400, name: 'A-Tier' },
+  { min: 1200, name: 'Prime' },
+  { min: 6000, name: 'Divine' },
 ];
 
 const TRAITS = {
@@ -89,6 +88,7 @@ const TRAITS = {
   Unstable: 'Powerful, but may lose control: small chance of collateral damage.',
 };
 
+// Corrupted Offshoot power sets
 const ABNORMAL_POWERS = [
   { power: 'pyrokinesis', trait: 'Blaster', names: ['Cinder', 'Kindle', 'Wildfire', 'Scorch', 'Ashfall'] },
   { power: 'magnetism', trait: 'Blaster', names: ['Lodestone', 'Polarity', 'Ferrous', 'Fieldline'] },
@@ -110,14 +110,20 @@ const NAMES = {
   soldier: ['Bulwark', 'Halberd', 'Sentry', 'Longbow', 'Rampart', 'Gauntlet', 'Paladin', 'Ironside', 'Outrider', 'Lancer', 'Breaker', 'Bastion', 'Vanguard', 'Aegis', 'Spearhead', 'Redoubt', 'Torchbearer', 'Keystone', 'Liberty', 'Overwatch'],
 };
 
-// Galactic heroes found through deep-space leads
+// Prime Offshoots: beings born from Divine Sweat who can be recruited (from your lore)
 const GALACTIC_HEROES = [
-  { alias: 'Orrin Vael', name: 'Starborn Exile', power: 900, traits: ['Blaster'], bio: 'A soldier of a dead star-empire, looking for a cause worth dying for.', deep: false },
-  { alias: 'Kestrel', name: 'of the Shattered Choir', power: 1100, traits: ['Speedster', 'Healer'], bio: 'The last voice of a choir that sang suns into being.', deep: false },
-  { alias: 'Ixa', name: 'Last of the Shapers', power: 800, traits: ['Phaser', 'Psychic'], bio: 'A shapeshifter whose people turned to conquest. She refused.', deep: false },
-  { alias: 'Nyx-9', name: 'Living Nebula', power: 2200, traits: ['Blaster', 'Phaser'], bio: 'A gas cloud that became aware, and curious about small warm things.', deep: true },
-  { alias: 'Brother Halcyon', name: 'Monk of the Still Light', power: 2600, traits: ['Leader', 'Healer'], bio: 'He has meditated at the edge of a black hole for nine hundred years.', deep: true },
-  { alias: 'The Quiet Titan', name: 'Unknown', power: 3500, traits: ['Tank'], bio: 'Twelve kilometers tall when it wants to be. It has never spoken.', deep: true },
+  { id: 'mercy', alias: 'Mercy', name: 'The First to Care', power: 3200, traits: ['Speedster', 'Tank', 'Psychic'], deep: false, diff: 0.15,
+    bio: 'The first being to care for Earth and its people. Supersonic flight, superspeed, telekinesis, matter manipulation, superskin, and punches that carry the force of meteors at top speed. She smiles in battle because she loves protecting people.' },
+  { id: 'hope', alias: 'Hope', name: 'The Wish-Granter', power: 120, traits: ['Healer', 'Charismatic'], deep: false, diff: 0, fragile: true,
+    bio: 'A frail man in sandals and an ancient robe. People assume his power is stretchy skin. In truth he can grant any wish that aligns with God\'s will, and he refuses to grant one to himself.' },
+  { id: 'enden', alias: 'Enden', name: 'Assassin for Hire', power: 1600, traits: ['Blaster', 'Speedster'], deep: false, diff: 0.1, fundsCost: 60,
+    bio: 'A rogue super-being for hire. Half his body surges with red fire, the other half with yellow electricity, behind a dark faceless mask with glowing elemental eyes.' },
+];
+// Relics of the Four Guardians, recovered from The Heavens
+const RELICS = [
+  { id: 'armor', name: "The First Knight's star-metal armor", trait: 'Tank', mult: 1.35 },
+  { id: 'katana', name: "The First Samurai's dimension-cutting katana", trait: 'Phaser', mult: 1.4 },
+  { id: 'spear', name: 'The Spear of the Lion of the Sun', trait: 'Leader', mult: 1.35 },
 ];
 
 // ---------------- Facilities ----------------
@@ -143,20 +149,21 @@ const RESEARCH = [
   { id: 'forensics', name: 'Forensic Analytics', cost: 30, req: [], desc: '+1 intel per turn. Crime incidents give you 1 extra turn.' },
   { id: 'serum1', name: 'Project Vanguard: Super Soldier Serum', cost: 90, req: [], desc: 'Create super soldiers. Begins Phase 2.', milestone: true },
   { id: 'exo', name: 'Exo-Armor Mk I', cost: 70, req: ['tactics'], desc: 'Agents +40% power, super soldiers +15%.' },
-  { id: 'beacon', name: 'Abnormal Signature Theory', cost: 80, req: ['serum1'], desc: 'Lets you build the Beacon Array to find abnormals.' },
+  { id: 'beacon', name: 'Sweat Residue Detection', cost: 80, req: ['serum1'], desc: 'Lets you build the Beacon Array to find Offshoots.' },
   { id: 'globalops', name: 'Global Operations Doctrine', cost: 120, req: ['serum1'], desc: 'Lets you build the Hangar for missions anywhere on Earth.' },
   { id: 'suppress', name: 'Power Suppression Fields', cost: 110, req: ['beacon'], desc: 'Containment can hold superhuman-tier villains.' },
   { id: 'serum2', name: 'Serum II', cost: 160, req: ['serum1'], desc: 'All super soldiers x1.8 power.' },
-  { id: 'gene', name: 'Gene Amplification', cost: 180, req: ['beacon'], desc: 'All abnormals +30% power.' },
+  { id: 'gene', name: 'Gene Amplification', cost: 180, req: ['beacon'], desc: 'All Offshoots +30% power.' },
   { id: 'counterintel', name: 'Counter-Intelligence Division', cost: 150, req: ['globalops'], desc: 'Rival sabotage halved. +2 intel per turn.' },
   { id: 'exo2', name: 'Exo-Armor Mk V', cost: 260, req: ['exo', 'serum2'], desc: 'Agents and constructs x2 power.' },
   { id: 'serum3', name: 'Serum III: Titan Protocol', cost: 420, req: ['serum2', 'gene'], desc: 'All super soldiers x2 more power.' },
-  { id: 'orbital', name: 'Orbital Launch Systems', cost: 300, req: ['globalops'], desc: 'Hangar level 3 reaches space. Required for First Contact operations.' },
-  { id: 'xeno', name: 'Xenolinguistics', cost: 280, req: ['orbital'], desc: 'Recruit galactic heroes. +30% chance on space leads.' },
-  { id: 'vashtitech', name: 'Reverse-Engineered Vashti Tech', cost: 450, req: ['xeno'], desc: 'Every hero +25% power.' },
-  { id: 'fold', name: 'Fold Drive', cost: 500, req: ['xeno'], desc: 'Reach deep space: Proxima, the Vashti Frontier and beyond.' },
-  { id: 'anchor', name: 'Reality Anchors', cost: 650, req: ['vashtitech'], desc: 'Without these, reality-warping threats are 3x stronger.' },
-  { id: 'ascension', name: 'Ascension Protocol', cost: 1000, req: ['anchor', 'serum3'], desc: 'Every hero x1.6 power. The final step.' },
+  { id: 'orbital', name: 'Orbital Launch Systems', cost: 300, req: ['globalops'], desc: 'Hangar level 3 reaches Earth orbit and the nearer realms.' },
+  { id: 'xeno', name: 'Divine Sweat Theory', cost: 280, req: ['orbital'], desc: 'Understand the Prime Offshoots. +30% chance to recruit them.' },
+  { id: 'vashtitech', name: 'Guardian Relic Forging', cost: 450, req: ['xeno'], desc: 'Study the Four Guardians\' war-craft. Every hero +25% power.' },
+  { id: 'fold', name: 'Realm Gates', cost: 500, req: ['xeno'], desc: 'Open doors to the deep realms: the Sealed Realm and the Edge of All Things.' },
+  { id: 'pacifier', name: 'The Pacifier Schematics', cost: 600, req: ['xeno'], desc: "Rebuild Faith's counterweight to Rage. Rage's rampages do half the damage, and the Pacifier joins your roster." },
+  { id: 'anchor', name: 'Belief Shielding', cost: 650, req: ['vashtitech'], desc: 'Cut Faith off from stolen belief. Without it, Faith and belief-fed threats are 3x stronger.' },
+  { id: 'ascension', name: 'Faith Surge Protocol', cost: 1000, req: ['anchor', 'serum3'], desc: 'Channel collective belief the way Faith does. Every hero x1.6 power.' },
 ];
 
 // ---------------- Rival institutions ----------------
@@ -184,18 +191,19 @@ const VILLAINS = [
   { id: 'overload', alias: 'Overload', power: 130, phase: 2, map: 'us', bio: 'A failed serum test subject who now glows like a reactor.' },
   { id: 'mesmer', alias: 'The Mesmer', power: 160, phase: 3, map: 'us', bio: 'An abnormal hypnotist who has a crowd do his robberies for him.' },
   { id: 'gravel', alias: 'Gravel', power: 210, phase: 3, map: 'us', bio: 'Made of rubble. Grows bigger with every building he knocks down.' },
-  { id: 'kessel', alias: 'Baron Viktor Kessel', power: 850, phase: 4, map: 'world', bio: 'The head of Ouroboros: an old-money terror network that wants to own every superhuman on Earth.' },
-  { id: 'serpentine', alias: 'Serpentine', power: 480, phase: 4, map: 'world', bio: "Ouroboros's chief assassin. Venom that dissolves armor." },
+  { id: 'kessel', alias: 'Baron Viktor Kessel', power: 850, phase: 4, map: 'world', bio: 'Prophet of the Church of the Unknown. He preaches that a higher power stands above God, and gathers belief for someone who is listening.' },
+  { id: 'serpentine', alias: 'Serpentine', power: 480, phase: 4, map: 'world', bio: "The Church's chief assassin. Venom that dissolves armor." },
   { id: 'cartographer', alias: 'The Cartographer', power: 400, phase: 4, map: 'world', bio: 'Can fold a city map and move the city with it.' },
-  { id: 'lazarus', alias: 'Lazarus Engine', power: 700, phase: 5, map: 'world', bio: 'An Ouroboros war machine that rebuilds itself from whatever it destroys.' },
-  { id: 'thessaly', alias: 'Admiral Thessaly Vor', power: 3000, phase: 6, map: 'space', bio: 'Commander of the Vashti vanguard fleet. She has conquered forty worlds.' },
-  { id: 'kaal', alias: 'Kaal the Hunter', power: 2400, phase: 6, map: 'space', bio: 'A bounty hunter who collects powered beings for the Vashti zoos.' },
-  { id: 'shaperqueen', alias: 'The Shaper Queen', power: 4200, phase: 6, map: 'space', bio: 'Ruler of a shapeshifter swarm that hides inside other empires.' },
-  { id: 'unwriter', alias: 'The Unwriter', power: 6000, phase: 7, map: 'us', reality: true, bio: 'A man who learned that reality is just a draft, and started editing.' },
+  { id: 'lazarus', alias: 'Lazarus Engine', power: 700, phase: 5, map: 'world', bio: 'A Church war machine that rebuilds itself from whatever it destroys.' },
+  { id: 'tearborn', alias: 'The Tearborn', power: 2400, phase: 6, map: 'space', bio: "Corrupted Offshoots born from the Crying Lady's tears. Where they walk, people forget how to stop crying." },
+  { id: 'ichor', alias: 'Ichor', power: 3000, phase: 6, map: 'world', mercyBane: true, bio: "A Corrupted Offshoot that grew from the blood Rage spilled when God struck him. It has his temper and none of his restraint." },
+  { id: 'cleaved', alias: 'The Cleaved Knight', power: 4200, phase: 7, map: 'world', reality: true, bio: "The two halves of the First Knight, cleaved by God's chosen blade, stitched back together by Faith's belief." },
   { id: 'wardenprime', alias: 'Warden Prime', power: 5000, phase: 7, map: 'world', bio: 'The mind behind the Warden Engines. It has decided all superhumans are a threat.' },
-  { id: 'herald', alias: 'The Herald of the Maw', power: 4500, phase: 7, map: 'space', bio: 'A silver messenger who finds worlds for its master to eat.' },
+  // Special villains, driven by the story rather than random activation
+  { id: 'cryinglady', alias: 'The Crying Lady', power: 9000, phase: 99, map: 'space', region: 'orbit', special: true, bio: 'The Endless Widow. A mortal woman who lost everything to apathy, reborn as grief itself. Her legs spin in a blur of flesh and wind; reality bends in sympathy. Physical force cannot touch her. Hope can weaken her with pure joy.' },
+  { id: 'faith', alias: 'Faith', power: 7000, phase: 99, map: 'world', special: true, reality: true, bio: 'The First Drip: the strongest being in the universe short of an entity. He turns belief into power. Every victory multiplies him; every defeat strips it away.' },
 ];
-const DEVOURER = { id: 'devourer', alias: 'The Devourer', power: 22000, bio: 'A hunger older than galaxies. It eats worlds the way a star burns: without malice and without end.' };
+const CATACLYSM = { id: 'cataclysm', alias: 'Grief & Rage, the Cataclysm Lovers', power: 24000, bio: 'The pain of loss and the response to pain, finally united and weaponized. They are not villains. They are inevitability.' };
 
 // ---------------- Incident templates ----------------
 // p = [minPhase, maxPhase]; t = threat range; d = deadline range; k = kind
@@ -211,37 +219,37 @@ const INCIDENTS = [
   // US powered
   { map: 'us', p: [2, 4], k: 'crime', t: [60, 130], d: [2, 3], f: 'Black-market serum knockoffs being sold in {city}' },
   { map: 'us', p: [2, 5], k: 'crime', t: [70, 150], d: [2, 3], f: 'Powered crew hitting armored trucks in {city}' },
-  { map: 'us', p: [3, 5], k: 'abnormal', t: [80, 170], d: [1, 2], f: 'A frightened abnormal kid is tearing up {city}', lead: true },
-  { map: 'us', p: [3, 6], k: 'crime', t: [60, 130], d: [1, 2], f: 'Anti-abnormal riot in {city}' },
-  { map: 'us', p: [4, 6], k: 'villain', t: [160, 360], d: [2, 3], f: 'Ouroboros cell raiding a {city} research lab' },
+  { map: 'us', p: [3, 5], k: 'abnormal', t: [80, 170], d: [1, 2], f: 'A frightened Offshoot kid is tearing up {city}', lead: true },
+  { map: 'us', p: [3, 6], k: 'crime', t: [60, 130], d: [1, 2], f: 'Anti-Offshoot riot in {city}' },
+  { map: 'us', p: [4, 6], k: 'villain', t: [160, 360], d: [2, 3], f: 'Church of the Unknown cell raiding a {city} research lab' },
   { map: 'us', p: [5, 7], k: 'crime', t: [400, 900], d: [2, 3], f: 'Warden Engine malfunction in {city}', flag: 'wardens' },
-  { map: 'us', p: [6, 7], k: 'alien', t: [700, 1600], d: [2, 3], f: 'Shaper infiltrators discovered in {city}' },
-  { map: 'us', p: [7, 7], k: 'cosmic', t: [1500, 4000], d: [2, 3], f: 'Reality fracture over {city}', reality: true },
+  { map: 'us', p: [6, 7], k: 'alien', t: [700, 1600], d: [2, 3], f: 'Grief epidemic in {city}: people are walking into the sea' },
+  { map: 'us', p: [7, 7], k: 'cosmic', t: [1500, 4000], d: [2, 3], f: 'Faith surge over {city}: belief is warping reality', reality: true },
   // World
   { map: 'world', p: [4, 6], k: 'crime', t: [100, 260], d: [2, 3], f: 'Terrorist siege in {city}' },
-  { map: 'world', p: [4, 6], k: 'villain', t: [220, 520], d: [2, 4], f: 'Ouroboros weapons lab uncovered near {city}' },
+  { map: 'world', p: [4, 6], k: 'villain', t: [220, 520], d: [2, 4], f: 'Church of the Unknown temple-arsenal uncovered near {city}' },
   { map: 'world', p: [4, 7], k: 'crime', t: [260, 620], d: [2, 3], f: 'Superhuman warlord seizes {city}' },
   { map: 'world', p: [4, 7], k: 'disaster', t: [80, 220], d: [1, 2], f: 'Earthquake in {city}: rescue needed' },
   { map: 'world', p: [4, 6], k: 'crime', t: [150, 400], d: [2, 3], f: 'Coup attempt in {city} backed by powered mercenaries' },
-  { map: 'world', p: [4, 6], k: 'abnormal', t: [120, 300], d: [2, 3], f: 'Abnormal refugee crisis in the {region}', lead: true },
-  { map: 'world', p: [6, 7], k: 'alien', t: [800, 2100], d: [2, 3], f: 'Vashti landing party outside {city}' },
-  { map: 'world', p: [7, 7], k: 'cosmic', t: [2000, 5000], d: [2, 3], f: "The Herald's scouts are stripping the {region}" },
+  { map: 'world', p: [4, 6], k: 'abnormal', t: [120, 300], d: [2, 3], f: 'Offshoot refugee crisis in the {region}', lead: true },
+  { map: 'world', p: [6, 7], k: 'alien', t: [800, 2100], d: [2, 3], f: 'Corrupted Offshoots spawned from spilled ichor outside {city}' },
+  { map: 'world', p: [7, 7], k: 'cosmic', t: [2000, 5000], d: [2, 3], f: "Faith's believers are rising across the {region}", reality: true },
   // Space
-  { map: 'space', p: [6, 7], k: 'alien', t: [500, 1200], d: [2, 4], f: 'Pirates raiding the mining colony on {node}' },
-  { map: 'space', p: [6, 7], k: 'alien', t: [1500, 3500], d: [3, 4], f: 'Vashti outpost under construction on {node}' },
-  { map: 'space', p: [6, 7], k: 'salvage', t: [700, 1500], d: [2, 4], f: 'Derelict alien vessel drifting near {node}' },
-  { map: 'space', p: [6, 7], k: 'alien', t: [1200, 2600], d: [2, 3], f: 'Shaper hive detected on {node}' },
-  { map: 'space', p: [7, 7], k: 'cosmic', t: [3000, 7000], d: [2, 4], f: "The Herald is razing {node}" },
+  { map: 'space', p: [6, 7], k: 'alien', t: [500, 1200], d: [2, 4], f: 'An Echo of Regret is haunting {node}' },
+  { map: 'space', p: [6, 7], k: 'alien', t: [1500, 3500], d: [3, 4], f: 'Corrupted Offshoots are breeding in {node}' },
+  { map: 'space', p: [6, 7], k: 'salvage', t: [700, 1500], d: [2, 4], f: 'A relic of the First War has surfaced in {node}', node: 'heavens' },
+  { map: 'space', p: [6, 7], k: 'alien', t: [1200, 2600], d: [2, 3], f: 'A belief storm is tearing open {node}' },
+  { map: 'space', p: [7, 7], k: 'cosmic', t: [3000, 7000], d: [2, 4], f: "Faith's war-host is massing in {node}", reality: true },
 ];
 
 const KIND_META = {
   crime: { icon: '🚨', label: 'Crime' },
   disaster: { icon: '🔥', label: 'Rescue' },
-  abnormal: { icon: '✦', label: 'Abnormal' },
+  abnormal: { icon: '✦', label: 'Offshoot' },
   villain: { icon: '💀', label: 'Villain' },
   rival: { icon: '⚔', label: 'Rival strike' },
-  alien: { icon: '👽', label: 'Alien' },
-  salvage: { icon: '🛸', label: 'Salvage' },
+  alien: { icon: '🜂', label: 'Cosmic fallout' },
+  salvage: { icon: '⚔', label: 'Relic' },
   cosmic: { icon: '🌀', label: 'Cosmic' },
   coalition: { icon: '🤝', label: 'Ally request' },
   raid: { icon: '🎯', label: 'Your raid' },

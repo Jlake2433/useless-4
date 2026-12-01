@@ -28,13 +28,14 @@ function dateLabel(turn = G.turn) {
 // ---------------- New game ----------------
 function newGame(orgName) {
   G = {
-    v: 2, turn: 1, phase: 1, phaseStart: { 1: 1 },
+    v: 3, turn: 1, phase: 1, phaseStart: { 1: 1 },
     org: { name: orgName || 'The Vanguard Initiative', funds: 45, approval: 55, oversight: 60, influence: 5, intel: 2, rp: 0 },
     fac: { command: 1, training: 0, rnd: 1, medical: 0, beacon: 0, containment: 0, hangar: 0, quarters: 0 },
     building: [], research: { done: [], cur: null, prog: 0 },
     heroes: {}, incidents: [], leads: [], prisoners: [], villains: {}, soldierQueue: [],
     us: {}, world: {}, orgs: {}, offices: [], council: null,
     flags: {}, pending: [], log: [], report: [], nextId: 1, over: null, devourerETA: null,
+    faith: { base: 7000, mult: 1, defeats: 0, wins: 0 }, codex: ['mortals'], relics: [], hopeCd: 0, mercyErasures: 0,
     stats: { solved: 0, failed: 0, deaths: 0, recruited: 0, captured: 0, shutdowns: 0 },
   };
   Object.keys(US_REGIONS).forEach((r) => (G.us[r] = { crime: rint(30, 55) }));
@@ -55,6 +56,7 @@ function newGame(orgName) {
   for (let i = 0; i < 4; i++) spawnIncident();
   spawnLead('agent');
   G.pending.push({ id: 'intro' });
+  unlock('mortals');
   log(`${G.org.name} is founded. Director, the board is yours.`, 'story');
 }
 
@@ -64,6 +66,7 @@ function addHero(d) {
   G.heroes[id] = {
     id, type: d.type, alias: d.alias, name: d.name || '', power: d.power, traits: d.traits || [], bio: d.bio || '',
     level: d.level || 1, xp: 0, injury: 0, status: 'ok', assign: null, missions: 0, kills: 0, joined: G.turn, origin: d.origin || '',
+    special: d.special || null, fragile: !!d.fragile, relic: null,
   };
   return G.heroes[id];
 }
@@ -84,11 +87,14 @@ function heroPower(h) {
   let p = h.power * typeMult(h.type) * (1 + 0.08 * (h.level - 1));
   if (h.traits.includes('Tech')) p *= 1.1;
   if (h.injury > 0) p *= 0.5;
+  if (G.flags.ladyNear && h.type !== 'galactic') p *= 0.85; // the Crying Lady slows everyone's perception of time
   return Math.round(p);
 }
 function tierOf(p) { let t = 0; TIERS.forEach((x, i) => { if (p >= x.min) t = i; }); return t; }
 const tierName = (p) => TIERS[tierOf(p)].name;
-function canDie(h) { return tierOf(heroPower(h) / (h.injury ? 0.5 : 1)) < 4; }
+function canDie(h) { if (h.fragile) return true; return tierOf(heroPower(h) / (h.injury ? 0.5 : 1)) < 4; }
+const findSpecial = (sp) => heroes().find((h) => h.special === sp);
+function unlock(...ids) { G.codex = G.codex || []; ids.forEach((id) => { if (!G.codex.includes(id)) { G.codex.push(id); if (G.turn > 1 && CODEX[id]) log(`📜 Codex entry unlocked: ${CODEX[id].title}.`, 'story'); } }); }
 
 // ---------------- Reach ----------------
 function canReach(h, map, region) {
@@ -116,8 +122,18 @@ function teamPower(team, inc) {
   if (team.some((h) => h.traits.includes('Speedster'))) mult += 0.05;
   const th = effThreat(inc);
   let sum = 0;
-  team.forEach((h) => { let p = heroPower(h); if (h.traits.includes('Blaster') && th > 500) p *= 1.2; sum += p; });
-  allies.forEach((oid) => { if (G.orgs[oid]) sum += allyChampionPower(oid); });
+  const vid = inc.villain;
+  team.forEach((h) => {
+    let p = heroPower(h);
+    if (h.traits.includes('Blaster') && th > 500) p *= 1.2;
+    if (vid === 'cryinglady') { if (['agent', 'soldier', 'construct'].includes(h.type)) p = 0; else if (h.type === 'abnormal') p *= 0.5; } // immune to physical force
+    sum += p;
+  });
+  if (vid !== 'cryinglady') allies.forEach((oid) => { if (G.orgs[oid]) sum += allyChampionPower(oid); });
+  const has2 = (sp) => team.some((h) => h.special === sp);
+  if (vid === 'cryinglady' && has2('hope')) mult += 1; // Hope weakens her with pure joy
+  if (vid === 'cataclysm') { if (has2('mercy')) mult += 0.35; if (has2('hope')) mult += 0.25; if (has('pacifier')) mult += 0.3; }
+  if (vid === 'ichor' && has2('mercy')) mult += 0.3;
   return Math.round(sum * mult);
 }
 function allyChampionPower(oid) { return Math.round(G.orgs[oid].power * 0.35); }
@@ -140,7 +156,7 @@ const missionCap = () => MISSIONS_BY_CMD[G.fac.command] + (G.phase >= 6 ? 2 : 0)
 function regionsFor(map) {
   if (map === 'us') return Object.keys(US_REGIONS);
   if (map === 'world') return Object.keys(WORLD_REGIONS);
-  return Object.keys(SPACE_NODES).filter((n) => !SPACE_NODES[n].deep || has('fold'));
+  return Object.keys(SPACE_NODES).filter((n) => !SPACE_NODES[n].nospawn && (!SPACE_NODES[n].deep || has('fold')));
 }
 
 function pickRegion(map) {
@@ -160,7 +176,7 @@ function spawnIncident(forceMap) {
   const pool = INCIDENTS.filter((t) => G.phase >= t.p[0] && G.phase <= t.p[1] && (!t.flag || G.flags[t.flag]) && (!forceMap || t.map === forceMap));
   if (!pool.length) return null;
   const t = wpick(pool, (x) => (x.map === 'us' ? (G.phase >= 6 ? 0.6 : 1.2) : x.map === 'world' ? 1.3 : 1.1) * (x.k === 'cosmic' ? 0.7 : 1));
-  const region = pickRegion(t.map);
+  const region = t.node || pickRegion(t.map);
   const crimeBoost = t.map === 'us' ? 1 + (G.us[region].crime - 40) / 200 : 1;
   const inc = {
     id: nid('i'), kind: t.k, map: t.map, region, title: fmt(t.f, t.map, region),
@@ -175,7 +191,7 @@ function spawnVillainIncident(vid) {
   const v = VILLAINS.find((x) => x.id === vid) || (G.customVillains && G.customVillains[vid]);
   const st = G.villains[vid];
   const map = v.map === 'world' && G.phase < 4 ? 'us' : v.map === 'space' && G.phase < 6 ? 'world' : v.map;
-  const region = pickRegion(map);
+  const region = v.region && map === v.map ? v.region : pickRegion(map);
   const verbs = ['is rampaging through', 'has taken hostages in', 'is attacking', 'has seized', 'is terrorizing'];
   const inc = {
     id: nid('i'), kind: 'villain', map, region, villain: vid,
@@ -186,7 +202,7 @@ function spawnVillainIncident(vid) {
   G.incidents.push(inc);
   return inc;
 }
-function villainDef(vid) { return VILLAINS.find((x) => x.id === vid) || (G.customVillains && G.customVillains[vid]) || (vid === 'devourer' ? DEVOURER : null); }
+function villainDef(vid) { return VILLAINS.find((x) => x.id === vid) || (G.customVillains && G.customVillains[vid]) || (vid === 'cataclysm' ? CATACLYSM : null); }
 
 // ---------------- Leads ----------------
 function spawnLead(kind, opts = {}) {
@@ -218,18 +234,20 @@ function spawnLead(kind, opts = {}) {
       if (rivals.length) opts.contested = pick(rivals).id;
     }
   } else if (kind === 'galactic') {
-    const avail = GALACTIC_HEROES.filter((g) => !G.flags['gal_' + g.alias] && (!g.deep || has('fold') || G.fac.beacon >= 3));
+    const avail = GALACTIC_HEROES.filter((g) => !G.flags['gal_' + g.id] && (!opts.id || g.id === opts.id));
     if (!avail.length) return null;
     const g = pick(avail);
-    G.flags['gal_' + g.alias] = true;
-    map = 'space'; region = region || pick(regionsFor('space'));
-    cand = { type: 'galactic', alias: g.alias, name: g.name, power: g.power, traits: g.traits.slice(), bio: g.bio };
-    title = `Signal from ${placeName('space', region)}: ${g.alias} ${g.name}`;
-    diff = 0.25; intel = 4;
+    G.flags['gal_' + g.id] = true;
+    const where = { mercy: ['us', 'northeast'], hope: ['world', 'mideast'], enden: ['world', 'easia'] }[g.id];
+    map = where[0]; region = where[1];
+    cand = { type: 'galactic', alias: g.alias, name: g.name, power: g.power, traits: g.traits.slice(), bio: g.bio, special: g.id, fragile: !!g.fragile };
+    title = { mercy: 'A woman who flies faster than sound keeps saving people in New England, smiling', hope: 'A frail man in sandals who people say has "stretchy skin"', enden: 'An assassin in a faceless mask is taking contracts. He could take yours.' }[g.id];
+    diff = g.diff; intel = g.fundsCost ? 0 : 3; opts.fundsCost = g.fundsCost || 0; opts.deadline = opts.deadline || 6;
+    unlock(g.id);
   } else if (kind === 'special') {
     cand = opts.cand; title = opts.title; map = opts.map; region = opts.region; diff = opts.diff || 0.2; intel = opts.intel || 2;
   }
-  const lead = { id: nid('l'), kind, map, region, title, cand, diff, intel, deadline: opts.deadline || rint(3, 5), investigated: kind === 'agent', unstable, contested: opts.contested || null, spawned: G.turn };
+  const lead = { id: nid('l'), kind, map, region, title, cand, diff, intel, deadline: opts.deadline || rint(3, 5), investigated: kind === 'agent' || kind === 'galactic' || !!opts.investigated, unstable, contested: opts.contested || null, fundsCost: opts.fundsCost || 0, spawned: G.turn };
   G.leads.push(lead);
   return lead;
 }
@@ -243,7 +261,9 @@ function recruitChance(lead, team) {
     if (h.traits.includes('Leader')) ch += 0.05;
     if (lead.cand.type === 'abnormal' && h.type === 'abnormal') ch += 0.1;
   });
-  if (lead.cand.type === 'galactic') ch += has('xeno') ? 0.3 : -0.25;
+  if (lead.cand.type === 'galactic') ch += has('xeno') ? 0.3 : -0.1;
+  if (lead.cand.special === 'mercy') ch += (G.org.approval - 50) / 100; // she joins those who protect people
+  if (lead.cand.special === 'hope') ch += 0.2;
   if (lead.contested) ch -= 0.1;
   return clamp(ch, 0.05, 0.95);
 }
@@ -411,6 +431,7 @@ function casualties(team, inc, tp, th, outcome) {
       deathP = HERO_TYPES[h.type].death * personal * medMod * (outcome === 'win' ? 0.06 : outcome === 'partial' ? 0.2 : 0.4);
       if (h.traits.includes('Tank')) deathP *= 0.5;
       if (h.traits.includes('Phaser')) deathP *= 0.1;
+      if (h.fragile) deathP = Math.max(deathP, 0.25 * personal * medMod * (outcome === 'win' ? 0.2 : 1));
     }
     if (healer) injP *= 0.5;
     if (speed) injP *= 0.75;
@@ -427,6 +448,8 @@ function killHero(h, inc) {
   G.stats.deaths++;
   G.org.approval = clamp(G.org.approval - 1, 0, 100);
   G.org.oversight = clamp(G.org.oversight - (h.type === 'agent' ? 1 : 2), 0, 100);
+  if (h.special === 'hope') hopeDied(h);
+  if (h.special === 'mercy') G.flags.mercyLost = true;
 }
 
 function gainXp(h, n) {
@@ -447,8 +470,9 @@ function incidentSuccess(inc, team, names, lines, tp) {
   if (inc.map === 'us') G.us[inc.region].crime = clamp(G.us[inc.region].crime - 12, 0, 100);
   if (inc.map === 'world') addInf(inc.region, 'player', inc.kind === 'disaster' ? 10 : 7);
   let extra = '';
-  if (inc.kind === 'salvage') { G.org.rp += 80; extra = ' Salvaged alien tech: +80 research.'; }
-  if (inc.lead) { const l = spawnLead('abnormal', { map: inc.map, region: inc.region, deadline: 3 }); if (l) { l.diff = Math.max(0, l.diff - 0.15); l.investigated = true; extra = ` The abnormal is calm now, and might join you (see Recruitment).`; } }
+  if (inc.kind === 'salvage') { G.org.rp += 80; extra = ' +80 research.' + awardRelic(); unlock('guardians'); }
+  if (inc.lead) { const l = spawnLead('abnormal', { map: inc.map, region: inc.region, deadline: 3 }); if (l) { l.diff = Math.max(0, l.diff - 0.15); l.investigated = true; extra = ` The Offshoot is calm now, and might join you (see Recruitment).`; } }
+  if (inc.seal) { extra = ' The seal is broken.'; G.pending.push({ id: 'viking' }); unlock('guardians'); }
   if (inc.kind === 'villain' && inc.villain) extra = ' ' + villainDefeated(inc.villain);
   if (inc.kind === 'rival' && inc.org) { const o = G.orgs[inc.org]; o.power = Math.round(o.power * 0.88); extra = ` ${orgDef(inc.org).name} lost ground.`; }
   if (inc.kind === 'raid' && inc.org) {
@@ -463,7 +487,18 @@ function incidentSuccess(inc, team, names, lines, tp) {
 
 function villainDefeated(vid) {
   const v = villainDef(vid), st = G.villains[vid];
-  if (vid === 'devourer') { G.flags.devourerDown = true; return 'THE DEVOURER HAS FALLEN.'; }
+  if (vid === 'cataclysm') { G.flags.devourerDown = true; return 'GRIEF IS LAID TO REST, AND RAGE SINKS BACK INTO DORMANCY.'; }
+  if (vid === 'cryinglady') {
+    st.status = 'fled'; st.returnTurn = G.turn + rint(12, 16); st.power = Math.round(st.power * 1.1); st.escapes++;
+    G.flags.ladyImprisoned = (G.flags.ladyImprisoned || 0) + 1; G.org.approval = clamp(G.org.approval + 6, 0, 100);
+    return 'The Crying Lady is driven back into the Weeping Prison. It will not hold her forever: even the prison feels for her.';
+  }
+  if (vid === 'faith') {
+    const F = G.faith; F.defeats++; F.mult = 1; F.base = Math.round(F.base * 0.75);
+    if (F.defeats >= 3) { st.status = 'defeated'; G.flags.faithFallen = true; G.pending.push({ id: 'fallOfFaith' }); unlock('grief'); return 'FAITH FALLS. Stripped of belief, he is sealed inside his own mind.'; }
+    st.status = 'fled'; st.returnTurn = G.turn + rint(3, 5); st.power = F.base;
+    return `Faith loses. His victory multipliers are stripped away and his belief reserve collapses (power now ${F.base}). He will be back: ${3 - F.defeats} more defeat${3 - F.defeats > 1 ? 's' : ''} to break him.`;
+  }
   const tier = tierOf(st.power);
   const cap = CONTAIN_CAP[G.fac.containment];
   const canHold = tier <= 1 || (has('suppress') && tier <= 3) || (has('anchor') && tier <= 4);
@@ -485,17 +520,31 @@ function incidentExpired(inc) {
     case 'crime': case 'abnormal':
       G.org.approval -= 2 * sev;
       if (inc.map === 'us') G.us[inc.region].crime = clamp(G.us[inc.region].crime + 10, 0, 100);
-      if (inc.lead && rnd() < 0.5) { msg += ' The abnormal fled, and someone else will find them.'; }
+      if (inc.lead && rnd() < 0.5) { msg += ' The Offshoot fled, and someone else will find them.'; }
       break;
     case 'disaster': G.org.approval -= 4; msg += ' Civilians died waiting for help.'; break;
     case 'villain': {
-      if (!inc.villain) { G.org.approval -= 3; msg += ' Ouroboros got what it came for.'; break; }
+      if (!inc.villain) { G.org.approval -= 3; msg += ' The Church of the Unknown got what it came for.'; break; }
       const st = G.villains[inc.villain];
+      if (inc.villain === 'faith') {
+        G.faith.mult = Math.min(3, Math.round(G.faith.mult * 1.5 * 100) / 100); G.faith.wins++;
+        st.status = 'fled'; st.returnTurn = G.turn + rint(2, 3); st.power = Math.round(G.faith.base * G.faith.mult);
+        G.org.approval -= 4; G.org.oversight -= 2; Object.keys(G.world).forEach((r) => addInf(r, 'player', -2));
+        log(`👑 Faith wins unopposed. Victory multiplies him: power now ${st.power}.`, 'bad');
+        break;
+      }
+      if (inc.villain === 'cryinglady') {
+        st.status = 'fled'; st.returnTurn = G.turn + rint(3, 5);
+        G.org.approval -= 8; G.org.oversight -= 4; Object.keys(G.world).forEach((r) => addInf(r, 'player', -3));
+        heroes().forEach((h) => { if (h.type !== 'galactic' && rnd() < 0.15) { h.injury = Math.max(h.injury, 2); } });
+        msg = '😢 The Crying Lady passed over Earth unopposed. Grief swept the planet: crops withered, cities went silent, and some of your people could not get out of bed.';
+        break;
+      }
       if (st) { st.status = 'fled'; st.returnTurn = G.turn + rint(2, 4); st.power = Math.round(st.power * 1.1); }
       G.org.approval -= 4; G.org.oversight -= 2;
       if (inc.map === 'us') G.us[inc.region].crime = clamp(G.us[inc.region].crime + 15, 0, 100);
       msg += ` ${villainDef(inc.villain).alias} got away and is growing stronger.`;
-      if (inc.villain === 'devourer') { G.over = { type: 'consumed', win: false, turn: G.turn }; msg = '🌑 The Devourer feeds. Earth is gone.'; }
+      if (inc.villain === 'cataclysm') { G.over = { type: 'consumed', win: false, turn: G.turn }; msg = '🌑 Grief and Rage meet over the world. Nothing is left to mourn.'; }
       break;
     }
     case 'rival': {
@@ -517,6 +566,7 @@ function incidentExpired(inc) {
     const helper = rivals.sort((a, b) => inf(inc.region, b.id) - inf(inc.region, a.id))[0];
     if (helper) { addInf(inc.region, helper.id, 6); msg += ` ${orgDef(helper.id).name} handled it instead, and gained influence.`; }
   }
+  if (G.phase >= 6 && th >= 1500 && inc.villain !== 'cataclysm' && rnd() < 0.15) msg += ' ' + rageArrives(inc);
   G.org.approval = clamp(G.org.approval, 0, 100); G.org.oversight = clamp(G.org.oversight, 0, 100);
   if (G.phase >= 6) G.org.oversight = clamp(G.org.oversight + 1, 0, 100); // in wartime, Congress needs you
   log(msg, 'bad');
@@ -529,8 +579,11 @@ function resolveLeads() {
     G.org.intel -= lead.intel;
     const ch = recruitChance(lead, team);
     if (heroes().length >= rosterCap()) { log(`🚪 No room for ${lead.cand.alias}: your roster is full. Build more Quarters.`, 'warn'); continue; }
+    if (lead.fundsCost && G.org.funds < lead.fundsCost) { log(`💸 ${lead.cand.alias} wants $${lead.fundsCost}M up front. You can't pay.`, 'warn'); continue; }
     if (rnd() < ch) {
+      if (lead.fundsCost) G.org.funds -= lead.fundsCost;
       const h = addHero({ ...lead.cand, origin: placeName(lead.map, lead.region) });
+      if (h.special) unlock(h.special);
       G.stats.recruited++;
       log(`🤝 ${h.alias} (${HERO_TYPES[h.type].label}, ${tierName(heroPower(h))}) joined ${G.org.name}!`, 'good');
       G.leads = G.leads.filter((l) => l !== lead);
@@ -938,6 +991,8 @@ function proposeResolution(type, arg) {
 function onResearch(id) {
   if (id === 'serum1') G.pending.push({ id: 'vanguard' });
   if (id === 'orbital' && G.phase >= 4) G.flags.orbitalReady = true;
+  if (id === 'pacifier') { addHero({ type: 'construct', alias: 'The Pacifier', name: "Faith's counterweight, rebuilt", power: 1500, traits: ['Tank', 'Tactician'], bio: 'Nobody knows whether the original was a being, a weapon or a force. Yours is all three. It exists to stop Rage from reaching his peak.' }); unlock('pacifier'); }
+  if (id === 'xeno') unlock('sweat', 'prime');
 }
 
 function setPhase(p) {
@@ -947,21 +1002,117 @@ function setPhase(p) {
 }
 
 function phaseChecks() {
+  G.flags.ladyNear = G.incidents.some((i) => i.villain === 'cryinglady');
   if (G.phase === 1 && has('serum1')) setPhase(2);
-  if (G.phase === 2 && G.fac.beacon >= 1 && !G.flags.abnormalsEvent) { G.flags.abnormalsEvent = true; G.pending.push({ id: 'abnormals' }); setPhase(3); }
+  if (G.phase === 2 && G.fac.beacon >= 1 && !G.flags.abnormalsEvent) {
+    G.flags.abnormalsEvent = true; G.pending.push({ id: 'abnormals' }); setPhase(3); unlock('sweat', 'corrupted', 'prime');
+    spawnLead('special', { map: 'us', region: 'southeast', title: 'The fastest man alive keeps showing up before 911 calls finish ringing', cand: { type: 'abnormal', alias: 'Vroom', name: 'Earth-born speedster', power: 230, traits: ['Speedster', 'Leader'], bio: 'His whole identity is speed and momentum: rushing in before anyone else. Never takes his headphones off.', special: 'vroom' }, diff: 0, intel: 1, deadline: 8, investigated: true });
+  }
   if (G.phase === 3 && G.fac.hangar >= 1 && !G.flags.lagos) { G.flags.lagos = true; G.pending.push({ id: 'lagos' }); goGlobal(); }
-  if (G.phase === 4 && (share('player') >= 22 || G.turn - G.phaseStart[4] >= 16)) { setPhase(5); G.pending.push({ id: 'wardens' }); }
   if (G.phase === 4 && G.turn - G.phaseStart[4] === 6 && !G.flags.helix) { G.flags.helix = true; G.pending.push({ id: 'helix' }); }
-  if (G.phase === 5 && has('orbital') && G.fac.hangar >= 3 && !G.flags.contact) { G.flags.contact = true; G.pending.push({ id: 'contact' }); setPhase(6); }
-  if (G.phase === 5 && !G.flags.contact && G.turn - G.phaseStart[5] >= 22) { G.flags.contact = true; G.pending.push({ id: 'contact' }); setPhase(6); }
-  if (G.phase === 6 && !G.flags.herald && (G.villains.thessaly.status === 'defeated' || G.villains.thessaly.status === 'captured' || G.turn - G.phaseStart[6] >= 20)) {
-    G.flags.herald = true; G.flags.phase7Villains = true; G.devourerETA = 24; setPhase(7); G.pending.push({ id: 'herald' });
+  if (G.phase === 4 && (share('player') >= 22 || G.turn - G.phaseStart[4] >= 16)) { setPhase(5); G.pending.push({ id: 'wardens' }); }
+  if (G.phase === 5 && G.turn - G.phaseStart[5] === 5 && !G.flags.lie) { G.flags.lie = true; G.pending.push({ id: 'lie' }); unlock('unknown', 'god', 'faith'); }
+  if (G.phase === 5 && !G.flags.lady && ((has('orbital') && G.fac.hangar >= 3) || G.turn - G.phaseStart[5] >= 22)) startLadyArc();
+  if (G.phase === 6) {
+    const t = G.turn - G.phaseStart[6];
+    if (t === 2) spawnLead('galactic', { id: 'mercy' });
+    if (t === 5) spawnLead('galactic', { id: 'hope' });
+    if (t === 8) spawnLead('galactic', { id: 'enden' });
+    if (t === 4 && !G.flags.rigor) { G.flags.rigor = true; G.pending.push({ id: 'rigor' }); unlock('rigor'); }
+    if (has('fold') && !G.flags.sealSpawned) { G.flags.sealSpawned = true; G.incidents.push({ id: nid('i'), kind: 'alien', map: 'space', region: 'sealed', seal: true, title: 'Break the seal of the Sealed Realm: the First Viking has been raging inside for eons', threat: 3800, deadline: 8, spawned: G.turn }); }
+    if (!G.flags.faithFree && t >= 18) faithBreaksFree('time');
   }
-  if (G.phase === 7 && G.villains.unwriter.status === 'defeated' && !G.flags.aeon) {
-    G.flags.aeon = true;
-    spawnLead('special', { map: 'us', region: 'northeast', title: "The Unwriter's last edit: a child who can hold reality still", cand: { type: 'abnormal', alias: 'Aeon Child', name: 'Owen Hale, age 9', power: 6500, traits: ['Phaser', 'Teleporter'], bio: 'The Unwriter tried to erase him and failed. He can rewrite the world, but only wants to protect it.' }, diff: 0.1, intel: 3, deadline: 6 });
-    G.pending.push({ id: 'aeon' });
+  if (G.phase === 7 && G.flags.faithFallen && G.devourerETA === null) { G.devourerETA = 10; }
+}
+
+function startLadyArc() {
+  if (!G.flags.lie) { G.flags.lie = true; G.pending.push({ id: 'lie' }); unlock('unknown', 'god', 'faith'); }
+  G.flags.lady = true; setPhase(6); G.flags.phase7Villains = false;
+  const vroom = findSpecial('vroom');
+  if (vroom) { vroom.status = 'dead'; vroom.died = G.turn; vroom.diedAt = 'The Crying Lady'; vroom.assign = null; G.stats.deaths++; }
+  G.pending.push({ id: 'cryingLady', vroomYours: !!vroom });
+  unlock('cryinglady', 'vroom');
+  spawnVillainIncident('cryinglady');
+  G.villains.cryinglady.status = 'active';
+}
+
+function faithBreaksFree(why) {
+  if (G.flags.faithFree) { G.faith.mult = Math.min(3, Math.round(G.faith.mult * 2 * 100) / 100); G.villains.faith.power = Math.round(G.faith.base * G.faith.mult); log(`👑 Faith grows stronger (x${G.faith.mult}).`, 'bad'); return; }
+  G.flags.faithFree = true; G.flags.phase7Villains = true; setPhase(7);
+  G.villains.faith.power = G.faith.base;
+  spawnVillainIncident('faith');
+  G.pending.push({ id: 'faithFree', why });
+  unlock('faith', 'rage', 'guardians');
+}
+
+function hopeDied(h) {
+  log(pick(['Hope tripped over his own robe on the way to a press conference, and did not get up.', 'Hope was hit by a falling vending machine. Nobody could believe it.', 'Hope choked on an olive at a state dinner.', 'Hope was struck down in the field. Physically, he was only ever mortal.']), 'bad');
+  if (G.phase >= 6) faithBreaksFree('hope');
+}
+
+// Mercy erases an act from reality: removes a case as though it never happened.
+function mercyErase(incId) {
+  const m = findSpecial('mercy');
+  if (!m || m.injury > 0) return 'Mercy is not available.';
+  if (G.flags.mercyUsedTurn === G.turn) return 'Mercy can only erase one act per turn.';
+  const inc = G.incidents.find((i) => i.id === incId);
+  if (!inc || inc.final || inc.villain === 'cryinglady' || inc.villain === 'faith') return 'Some things are too large even for Mercy to erase.';
+  G.incidents = G.incidents.filter((i) => i !== inc);
+  heroes().forEach((h) => { if (h.assign && h.assign.kind === 'inc' && h.assign.id === incId) h.assign = null; });
+  G.flags.mercyUsedTurn = G.turn; G.mercyErasures++;
+  if (inc.villain && G.villains[inc.villain]) G.villains[inc.villain].status = 'dormant';
+  let msg = `Mercy erased "${inc.title}" from reality. Nobody remembers it happened. Something in her goes blank.`;
+  if (G.mercyErasures >= 3 && rnd() < (G.mercyErasures - 2) * 0.25) {
+    m.status = 'gone'; m.assign = null;
+    makeCustomVillain('blank', 'Blank', Math.round(heroPower(m) * 1.4), 'world', 'What is left of Mercy after she erased too much of herself: a mindless void that consumes without choice.');
+    spawnVillainIncident('blank'); unlock('blank');
+    G.pending.push({ id: 'blank' });
+    msg = 'Mercy erased one act too many. She is gone. In her place is Blank.';
   }
+  log('🕳 ' + msg, 'story');
+  return msg;
+}
+
+// Hope grants wishes, but only ones that align with God's will. Wishing for himself frees Faith.
+const WISHES = {
+  heal: { label: 'Heal everyone', desc: 'All injuries are healed.' },
+  protect: { label: 'Protect the people', desc: '+10 approval. Crime drops by 15 across the United States.' },
+  bless: { label: 'Bless a hero', desc: 'Your strongest non-Prime hero gains +50% power permanently.' },
+  self: { label: 'Wish for himself', desc: 'Hope becomes a Prime-tier powerhouse. This cracks his restraint: Faith breaks free, or grows stronger.' },
+};
+function hopeWish(kind) {
+  const h = findSpecial('hope');
+  if (!h) return 'Hope is not with you.';
+  if (G.hopeCd > G.turn) return `Hope needs ${G.hopeCd - G.turn} more turns.`;
+  G.hopeCd = G.turn + 6;
+  if (kind === 'heal') heroes().forEach((x) => (x.injury = 0));
+  if (kind === 'protect') { G.org.approval = clamp(G.org.approval + 10, 0, 100); Object.values(G.us).forEach((r) => (r.crime = clamp(r.crime - 15, 0, 100))); }
+  if (kind === 'bless') { const t = heroes().filter((x) => x.type !== 'galactic').sort((a, b) => heroPower(b) - heroPower(a))[0]; if (t) t.power = Math.round(t.power * 1.5); }
+  if (kind === 'self') { h.power = 5000; h.fragile = false; h.traits = Array.from(new Set(h.traits.concat(['Blaster']))); faithBreaksFree('wish'); }
+  const msg = `Hope granted a wish: ${WISHES[kind].label}.`;
+  log('✨ ' + msg, 'good');
+  return msg;
+}
+
+// Rage: neither hero nor villain. Arrives when defenders have fallen.
+function rageArrives(inc) {
+  unlock('rage');
+  const half = has('pacifier');
+  G.org.approval -= half ? 3 : 6; G.org.oversight -= half ? 2 : 4;
+  if (inc.map === 'us') G.us[inc.region].crime = clamp(G.us[inc.region].crime + (half ? 10 : 25), 0, 100);
+  if (inc.map === 'world') Object.keys(G.world).forEach((r) => addInf(r, 'player', half ? -1 : -3));
+  if (!G.flags.rageSeen) { G.flags.rageSeen = true; G.pending.push({ id: 'rage', where: placeName(inc.map, inc.region) }); }
+  return `💢 RAGE ARRIVED. The defenders had fallen, so he came. The threat is gone, and so is most of ${placeName(inc.map, inc.region)}.${half ? ' The Pacifier forced him to hold back.' : ''}`;
+}
+
+function awardRelic() {
+  G.relics = G.relics || [];
+  const r = RELICS.find((x) => !G.relics.includes(x.id));
+  if (!r) return '';
+  const h = heroes().filter((x) => !x.relic).sort((a, b) => heroPower(b) - heroPower(a))[0];
+  if (!h) return '';
+  G.relics.push(r.id); h.relic = r.name; h.power = Math.round(h.power * r.mult); if (!h.traits.includes(r.trait)) h.traits.push(r.trait);
+  return ` ${h.alias} now carries ${r.name}.`;
 }
 
 function goGlobal() {
@@ -979,16 +1130,17 @@ function cosmicTick() {
     G.devourerETA--;
     if (G.devourerETA === 0 && !G.flags.devourerArrived) {
       G.flags.devourerArrived = true;
-      G.villains.devourer = { status: 'active', power: DEVOURER.power, returnTurn: 0, escapes: 0 };
-      G.incidents.push({ id: nid('i'), kind: 'villain', villain: 'devourer', map: 'space', region: 'orbit', title: 'THE DEVOURER HAS REACHED EARTH ORBIT', threat: DEVOURER.power, deadline: 4, spawned: G.turn, final: true });
-      G.pending.push({ id: 'devourer' });
+      G.villains.cataclysm = { status: 'active', power: CATACLYSM.power, returnTurn: 0, escapes: 0 };
+      G.incidents.push({ id: nid('i'), kind: 'villain', villain: 'cataclysm', map: 'world', region: 'namerica', title: 'GRIEF AND RAGE, THE CATACLYSM LOVERS, HAVE COME FOR EARTH', threat: CATACLYSM.power, deadline: 4, spawned: G.turn, final: true });
+      G.pending.push({ id: 'cataclysm' });
+      unlock('siblings');
     }
   }
 }
 
 function autosave() { try { localStorage.setItem('ascendant_auto', JSON.stringify(G)); } catch (e) { /* storage unavailable */ } }
 function saveGame() { try { localStorage.setItem('ascendant_manual', JSON.stringify(G)); return true; } catch (e) { return false; } }
-function loadGame(slot) { try { const s = localStorage.getItem('ascendant_' + slot); if (!s) return false; G = JSON.parse(s); return G.v === 2; } catch (e) { return false; } }
+function loadGame(slot) { try { const s = localStorage.getItem('ascendant_' + slot); if (!s) return false; const g = JSON.parse(s); if (g.v !== 3) return false; G = g; return true; } catch (e) { return false; } }
 function hasSave(slot) { try { return !!localStorage.getItem('ascendant_' + slot); } catch (e) { return false; } }
 
 // ---------------- Prisoners ----------------

@@ -37,7 +37,7 @@ function portrait(h, size = 48) {
 function renderStart() {
   $('#start').innerHTML = `<div class="start-inner">
     <div><h1 class="logo">ASCENDANT</h1><div class="tagline">From street crime to the end of the universe</div></div>
-    <p style="max-width:65ch;color:#c9d2e6">Build an American task force into the most powerful superhuman organization on Earth, and then beyond it. Choose which crimes to stop and whom to recruit from a bulletin board that never runs out. Outmaneuver rival institutions, put down villains, and race your power up the scale before something from out there notices.</p>
+    <p style="max-width:65ch;color:#c9d2e6">God sheds Divine Sweat, and every drop becomes a being of unparalleled power. Their blood and tears make lesser ones. And the first drop, Faith, wants it all. Build an American task force into the most powerful superhuman organization on Earth, and then beyond it. Choose which crimes to stop and whom to recruit from a bulletin board that never runs out. Outmaneuver rival institutions, put down villains, and race your power up the scale before something from out there notices.</p>
     <div class="phases">${PHASES.slice(1).map((p, i) => `<div><i>PHASE ${i + 1}</i><b>${p.name}</b>${p.blurb}</div>`).join('')}</div>
     <div class="startbox">
       <label for="orgname"><b>Name your organization</b></label>
@@ -95,6 +95,9 @@ function act(name, d, el) {
     case 'lobby': msg = lobby(d.id, d.v); break;
     case 'propose': { const type = $('#propType').value; const arg = type === 'mandate' ? $('#propRegion').value : type === 'sanctions' ? $('#propOrg').value : null; msg = proposeResolution(type, arg); break; }
     case 'office': msg = openOffice($('#officeRegion').value); break;
+    case 'erase': confirmAsk('Have Mercy erase this case from reality? Each erasure takes a piece of who she is.', 'Erase it', () => toast(mercyErase(d.id))); return;
+    case 'wish': if (d.k === 'self') { confirmAsk('Ask Hope to wish for power for himself? This will crack his restraint, and Faith will break free or grow stronger.', 'Make the wish', () => toast(hopeWish('self'))); return; } msg = hopeWish(d.k); break;
+    case 'codex': UI.codex = d.id; break;
     case 'dismiss': confirmAsk(`Dismiss ${G.heroes[d.hero].alias}? They will leave for good.`, 'Dismiss', () => { G.heroes[d.hero].status = 'gone'; }); return;
     case 'endturn': {
       if (G.pending.length) { showNextModal(); return; }
@@ -134,7 +137,8 @@ function renderTop() {
       ${stat('Intel', o.intel, ` <span class="good">+${inc.intel}</span>`, 'Spent to pursue recruitment leads.')}
       ${stat('Research', G.research.cur ? `${Math.round((G.research.prog / RESEARCH.find((r) => r.id === G.research.cur).cost) * 100)}%` : '<span class="warn">idle</span>', ` <span class="good">+${inc.rp}</span>`, 'Research points per turn')}
       ${G.phase >= 4 ? stat('World share', share('player') + '%', '', 'Your average influence across world regions') : ''}
-      ${G.devourerETA !== null && !G.flags.devourerDown ? stat('Devourer', `<span class="bad">${G.devourerETA ? G.devourerETA + ' turns' : 'HERE'}</span>`) : ''}
+      ${G.flags.faithFree && !G.flags.faithFallen ? stat('Faith', `<span class="bad">${G.villains.faith.power}</span>`, ` <span class="warn">×${G.faith.mult}</span>`, `Faith's power. Each unopposed win multiplies him (max ×3). Defeats so far: ${G.faith.defeats}/3`) : ''}
+      ${G.devourerETA !== null && !G.flags.devourerDown ? stat('Cataclysm', `<span class="bad">${G.devourerETA ? G.devourerETA + ' turns' : 'HERE'}</span>`) : ''}
     </div>
     <div class="spacer"></div>
     <div class="row"><button data-act="help">Help</button><button data-act="save">Save</button><button data-act="menu" aria-label="Menu">☰</button>
@@ -143,7 +147,7 @@ function renderTop() {
 
 function renderMapTabs() {
   const count = (m) => G.incidents.filter((i) => i.map === m).length;
-  const tabs = [['us', 'United States', true], ['world', 'World', G.phase >= 4], ['space', 'Space', G.phase >= 6]];
+  const tabs = [['us', 'United States', true], ['world', 'World', G.phase >= 4], ['space', 'The Realms', G.phase >= 6]];
   if (!tabs.find((t) => t[0] === UI.map)[2]) UI.map = 'us';
   $('#maptabs').innerHTML = tabs.map(([id, label, ok]) => ok ? `<button class="${UI.map === id ? 'on' : ''}" data-act="map" data-id="${id}">${label}${count(id) ? ` · ${count(id)}` : ''}</button>` : `<button disabled title="Unlocks later in the campaign">${label} 🔒</button>`).join('');
 }
@@ -208,10 +212,11 @@ function renderMap() {
     ids.slice(0, -1).forEach((a, i) => { const A = SPACE_NODES[a], B = SPACE_NODES[ids[i + 1]]; s += `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${B.deep ? '#5b3f8f' : '#2b3c66'}" stroke-dasharray="${B.deep ? '4 6' : ''}"/>`; });
     ids.forEach((id) => {
       const n = SPACE_NODES[id]; const locked = n.deep && !has('fold');
+      if (id === 'lightless') { s += `<circle cx="${n.x}" cy="${n.y}" r="22" fill="#000" stroke="#c0c6d4" stroke-width="1" opacity=".9"><title>Rigor's Lightless Realm. Do not go here.</title></circle><text class="maplabel" x="${n.x}" y="${n.y - 30}" text-anchor="middle" style="font-size:11px">${n.name}</text>`; return; }
       s += `<circle cx="${n.x}" cy="${n.y}" r="16" fill="${locked ? '#151a2a' : '#263a66'}" stroke="${locked ? '#3b3357' : '#7aa2ff'}" stroke-width="2"/><text class="maplabel" x="${n.x}" y="${n.y - 24}" text-anchor="middle" style="font-size:11px">${n.name}${locked ? ' 🔒' : ''}</text>`;
     });
     s += pinsFor('space', (r) => [SPACE_NODES[r].x, SPACE_NODES[r].y - 18]);
-    $('#maplegend').innerHTML = `<span>Reach space with Orbital Launch Systems and a level 3 Hangar. 🔒 Deep space needs the Fold Drive. Galactic heroes can travel on their own.</span>`;
+    $('#maplegend').innerHTML = `<span>Reach the realms with Orbital Launch Systems and a level 3 Hangar. 🔒 Deep realms need Realm Gates. Prime Offshoots travel on their own. Nobody goes to the Lightless Realm.</span>`;
   }
   svg.innerHTML = s;
 }
@@ -223,13 +228,13 @@ function worldTip(id) {
 function renderTabs() {
   const urgent = G.incidents.filter((i) => i.deadline <= 1 && !incidentHeroes(i).length).length;
   const demands = coalition().filter((o) => o.demand).length;
-  const tabs = [['board', 'Bulletin', urgent], ['recruit', 'Recruit', G.leads.length], ['roster', 'Roster'], ['base', 'Base', G.building.length ? 0 : 0], ['research', 'R&D', G.research.cur ? 0 : 1], ['politics', 'Politics', demands, G.phase >= 4], ['log', 'Log']];
+  const tabs = [['board', 'Bulletin', urgent], ['recruit', 'Recruit', G.leads.length], ['roster', 'Roster'], ['base', 'Base', G.building.length ? 0 : 0], ['research', 'R&D', G.research.cur ? 0 : 1], ['politics', 'Politics', demands, G.phase >= 4], ['codex', 'Codex'], ['log', 'Log']];
   $('#tabs').innerHTML = tabs.filter((t) => t[3] !== false).map(([id, l, n]) => `<button class="${UI.tab === id ? 'on' : ''}" data-act="tab" data-id="${id}">${l}${n ? `<span class="count">${n}</span>` : ''}</button>`).join('');
 }
 
 function renderPanel() {
   const p = $('#panel');
-  const fn = { board: panelBoard, recruit: panelRecruit, roster: panelRoster, base: panelBase, research: panelResearch, politics: panelPolitics, log: panelLog }[UI.tab];
+  const fn = { board: panelBoard, recruit: panelRecruit, roster: panelRoster, base: panelBase, research: panelResearch, politics: panelPolitics, codex: panelCodex, log: panelLog }[UI.tab];
   p.className = UI.tab === 'board' || UI.tab === 'recruit' ? 'corkpanel' : '';
   const top = p.scrollTop; p.innerHTML = fn(); p.scrollTop = top;
 }
@@ -264,7 +269,7 @@ function panelBoard() {
   if (UI.filter === 'us' || UI.filter === 'world' || UI.filter === 'space') list = list.filter((i) => i.map === UI.filter);
   else if (UI.filter !== 'all') list = list.filter((i) => i.region === UI.filter);
   list.sort((a, b) => (b.final ? 1 : 0) - (a.final ? 1 : 0) || a.deadline - b.deadline || effThreat(b) - effThreat(a));
-  const filters = [['all', 'All'], ['us', 'USA'], ...(G.phase >= 4 ? [['world', 'World']] : []), ...(G.phase >= 6 ? [['space', 'Space']] : [])];
+  const filters = [['all', 'All'], ['us', 'USA'], ...(G.phase >= 4 ? [['world', 'World']] : []), ...(G.phase >= 6 ? [['space', 'Realms']] : [])];
   const regionName = US_REGIONS[UI.filter] ? US_REGIONS[UI.filter].name : WORLD_REGIONS[UI.filter] ? WORLD_REGIONS[UI.filter].name : null;
   const head = `<div class="boardhead"><b style="font-family:var(--f-display);letter-spacing:.08em;text-transform:uppercase">Bulletin board</b>
     <span class="sub num">Missions ${am}/${mc}</span><span class="spacer"></span>
@@ -282,19 +287,20 @@ function incidentCard(inc) {
   const sel = UI.sel === inc.id;
   const v = inc.villain ? villainDef(inc.villain) : null;
   const where = inc.map === 'us' ? `${US_REGIONS[inc.region].name}, USA` : placeName(inc.map, inc.region);
-  const reward = `${fmtM(rewardFunds(th))}${inc.map === 'world' ? ' · +influence' : ''}${inc.kind === 'salvage' ? ' · +80 research' : ''}${inc.lead ? ' · possible recruit' : ''}${inc.kind === 'villain' && inc.villain ? ' · capture' : ''}`;
+  const reward = `${fmtM(rewardFunds(th))}${inc.map === 'world' ? ' · +influence' : ''}${inc.kind === 'salvage' ? ' · +80 research' : ''}${inc.lead ? ' · possible recruit' : ''}${inc.kind === 'villain' && inc.villain && !['cryinglady', 'faith', 'cataclysm'].includes(inc.villain) ? ' · capture' : ''}`;
   const allies = coalition();
   return `<div class="case ${sel ? 'sel' : ''}" id="case-${inc.id}" ${sel ? '' : `data-act="sel" data-id="${inc.id}"`}>
     <div class="stripe" style="background:${KIND_COLOR[inc.kind]}"></div>
     <div class="meta"><span>${KIND_META[inc.kind].icon} ${KIND_META[inc.kind].label}</span><span>${esc(where)}</span><span class="deadline ${inc.deadline <= 1 ? 'urgent' : ''}">⏳ ${inc.deadline} turn${inc.deadline === 1 ? '' : 's'} left</span></div>
     <h4>${esc(inc.title)}</h4>
-    ${v ? `<div class="bio">${esc(v.bio)}</div>` : ''}
-    <div class="nums"><span>Threat <b>${th}</b> ${inc.reality && !has('anchor') ? '<span title="Tripled: research Reality Anchors" style="color:#b3261e">×3 reality</span>' : ''}</span><span>Team <b>${tp}</b></span>${oddsStamp(team.length || (inc.allies || []).length ? ch : 0)}<span style="color:#6b5d45">Reward ${reward}</span></div>
+    ${v ? `<div class="bio">${esc(v.bio)}</div>` : ''}${counterHint(inc)}
+    <div class="nums"><span>Threat <b>${th}</b> ${inc.reality && !has('anchor') ? '<span title="Fed by stolen belief: research Belief Shielding" style="color:#b3261e">×3 belief</span>' : ''}</span><span>Team <b>${tp}</b></span>${oddsStamp(team.length || (inc.allies || []).length ? ch : 0)}<span style="color:#6b5d45">Reward ${reward}</span></div>
     ${team.length || (inc.allies || []).length ? `<div class="teamchips">${team.map((h) => `<span class="tchip">${portrait(h, 18)}${esc(h.alias)}</span>`).join('')}${(inc.allies || []).map((o) => `<span class="tchip">🤝 ${esc(orgDef(o).name)} +${allyChampionPower(o)}</span>`).join('')}</div>` : ''}
     ${sel ? `<div class="pick">
       <div class="row" style="justify-content:space-between"><b style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Choose your team</b><button class="small ghost" data-act="sel" data-id="${inc.id}">Done</button></div>
       ${pickList('inc', inc)}
       ${allies.length ? `<div class="row" style="margin-top:6px">${allies.map((o) => `<button class="small ${(inc.allies || []).includes(o.id) ? '' : 'ghost'}" data-act="ally" data-id="${inc.id}" data-org="${o.id}" ${o.champCd > 0 && !(inc.allies || []).includes(o.id) ? 'disabled' : ''}>🤝 ${esc(orgDef(o.id).name)} ${o.champCd > 0 && !(inc.allies || []).includes(o.id) ? `(${o.champCd})` : `+${allyChampionPower(o.id)}`}</button>`).join('')}</div>` : ''}
+      ${findSpecial('mercy') && !inc.final && inc.villain !== 'cryinglady' && inc.villain !== 'faith' ? `<div class="row" style="margin-top:6px"><button class="small ghost" data-act="erase" data-id="${inc.id}" ${G.flags.mercyUsedTurn === G.turn ? 'disabled' : ''} title="Mercy can erase one act per turn from reality. Each use takes a piece of her identity; too many and she becomes Blank.">🕊 Mercy: erase this from reality (${G.mercyErasures} used)</button></div>` : ''}
       <div style="font-size:12px;color:#6b5d45">A win needs your team's power to beat the threat (±25% luck). Losing or a partial win risks injuries, and heroes below Cosmic tier can die.</div>
     </div>` : ''}
   </div>`;
@@ -319,10 +325,10 @@ function panelRecruit() {
         <b>${known ? esc(c.alias) : 'Unknown subject'}</b> · power <b class="num">${pw}</b> ${known ? tierBadge(c.power * typeMult(c.type)) : ''}
         ${known ? chips(c.traits) : '<div class="bio">Run a background check to learn more.</div>'}
         <div class="bio">${esc(c.bio)}</div></div></div>
-      <div class="nums"><span>Costs <b>${l.intel}</b> intel</span>${oddsStamp(team.length ? ch : 0).replace('win', 'yes')}${!known ? `<button class="small ghost" data-act="investigate" data-id="${l.id}">Background check (1 intel)</button>` : ''}${l.unstable && known ? '<span style="color:#b3261e">Unstable: ignore them and they may turn</span>' : ''}</div>
+      <div class="nums"><span>Costs <b>${l.fundsCost ? fmtM(l.fundsCost) : l.intel + ' intel'}</b></span>${oddsStamp(team.length ? ch : 0).replace('win', 'yes')}${!known ? `<button class="small ghost" data-act="investigate" data-id="${l.id}">Background check (1 intel)</button>` : ''}${l.unstable && known ? '<span style="color:#b3261e">Unstable: ignore them and they may turn</span>' : ''}</div>
       ${team.length ? `<div class="teamchips">${team.map((h) => `<span class="tchip">${portrait(h, 18)}${esc(h.alias)}</span>`).join('')}</div>` : ''}
       ${sel ? `<div class="pick"><div class="row" style="justify-content:space-between"><b style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Who makes the approach?</b><button class="small ghost" data-act="sel" data-id="${l.id}">Done</button></div>
-        ${pickList('lead', l)}<div style="font-size:12px;color:#6b5d45">Psychic and Charismatic heroes are best at this. Abnormals trust other abnormals.</div></div>` : ''}
+        ${pickList('lead', l)}<div style="font-size:12px;color:#6b5d45">Psychic and Charismatic heroes are best at this. Offshoots trust other Offshoots.</div></div>` : ''}
     </div>`;
   }).join('');
   const soldierOk = has('serum1') && G.fac.training >= 1;
@@ -332,7 +338,7 @@ function panelRecruit() {
       <div class="row"><button data-act="hire">Hire an agent (${fmtM(G.phase >= 3 ? 4 : 3)})</button><span style="font-size:12.5px">Street-level, ready now.</span></div>
       <div class="row"><button data-act="soldier" ${soldierOk ? '' : 'disabled'}>Vanguard volunteer (${fmtM(soldierCost())})</button><span style="font-size:12.5px">${soldierOk ? `Super soldier in ${G.fac.training >= 2 ? 2 : 3} turns. Small risk the serum goes wrong. In program: ${G.soldierQueue.map((s) => s.left + 't').join(', ') || 'none'}` : 'Needs the Super Soldier Serum and a Hero Wing.'}</span></div>
     </div></div>`;
-  const empty = !leads.length ? `<div class="case" style="cursor:default"><h4>No leads right now</h4><p class="bio">${G.fac.beacon ? 'The Beacon Array is listening.' : G.phase >= 2 ? 'Research Abnormal Signature Theory, then build the Beacon Array to find people with powers.' : 'Agent leads turn up from time to time. Super soldiers come later.'}</p></div>` : '';
+  const empty = !leads.length ? `<div class="case" style="cursor:default"><h4>No leads right now</h4><p class="bio">${G.fac.beacon ? 'The Beacon Array is listening.' : G.phase >= 2 ? 'Research Sweat Residue Detection, then build the Beacon Array to find Offshoots.' : 'Agent leads turn up from time to time. Super soldiers come later.'}</p></div>` : '';
   return head + programs + empty + cards;
 }
 
@@ -344,7 +350,7 @@ function heroCard(h) {
   return `<div class="card hero">${portrait(h, 56)}<div style="min-width:0">
     <div class="row" style="gap:6px"><span class="nm">${esc(h.alias)}</span>${tierBadge(p)}<span class="sub">Lv ${h.level}</span></div>
     <div class="sub">${esc(h.name)} · ${HERO_TYPES[h.type].icon} ${HERO_TYPES[h.type].label} · power <b class="num" style="color:var(--text)">${p}</b>${h.missions ? ` · ${h.missions} missions` : ''}</div>
-    ${chips(h.traits)}
+    ${chips(h.traits)}${h.relic ? `<div class="sub" style="color:var(--gold)">⚔ ${esc(h.relic)}</div>` : ''}${h.status === 'ok' ? specialPanel(h) : ''}
     ${h.status !== 'dead' ? (h.level >= 10 ? '<div class="sub">Max level</div>' : `<div class="row" style="gap:6px;font-size:11px"><span class="muted">XP</span><div style="width:90px">${bar(h.xp, xpNeed, '#f0b43c')}</div><span class="num muted">${h.xp}/${xpNeed}</span></div>`) : ''}
     <div style="font-size:12.5px;margin-top:4px">${status}</div>
     ${h.status === 'ok' ? `<div class="row" style="margin-top:6px"><button class="small" data-act="train" data-hero="${h.id}" ${G.fac.training < 1 ? 'disabled title="Build the Hero Wing"' : ''}>${h.assign && h.assign.kind === 'train' ? 'Stop training' : 'Train'}</button>${h.assign ? `<button class="small" data-act="unassign" data-hero="${h.id}">Clear orders</button>` : ''}<button class="small danger" data-act="dismiss" data-hero="${h.id}">Dismiss</button></div>` : ''}
@@ -452,6 +458,37 @@ function panelPolitics() {
     <div class="sec"><h3>Institutions</h3>${orgs}</div>`;
 }
 
+function counterHint(inc) {
+  const tip = {
+    cryinglady: 'Immune to physical force: agents, soldiers and constructs add nothing, and Offshoots fight at half strength. Hope on the team doubles your strength. She can only be driven back, never destroyed.',
+    faith: `Momentum fighter: every case he wins unopposed multiplies him (now ×${G.faith ? G.faith.mult : 1}, max ×3). Each defeat strips that away and drains his belief. Beat him ${G.faith ? 3 - G.faith.defeats : 3} more times.`,
+    cataclysm: `Mercy on the team: +35%. Hope: +25%. The Pacifier Schematics: +30%${has('pacifier') ? ' (researched)' : ''}.`,
+    ichor: 'Born from Rage\'s blood. Mercy on the team: +30%.',
+  }[inc.villain];
+  return tip ? `<div class="bio" style="font-style:normal;color:#7a1f1b">⚑ ${esc(tip)}</div>` : '';
+}
+
+function specialPanel(h) {
+  if (h.special === 'hope') {
+    const ready = !(G.hopeCd > G.turn);
+    return `<div class="card" style="margin-top:6px;padding:8px;background:var(--ink)"><b style="font-size:12.5px">✨ Grant a wish</b> <span class="sub">${ready ? 'ready' : `ready in ${G.hopeCd - G.turn} turns`}</span>
+      <div class="row" style="margin-top:6px;gap:4px">${Object.entries(WISHES).map(([k, w]) => `<button class="small ${k === 'self' ? 'danger' : ''}" data-act="wish" data-k="${k}" ${ready ? '' : 'disabled'} title="${esc(w.desc)}">${esc(w.label)}</button>`).join('')}</div>
+      <div class="sub" style="margin-top:4px">Hope is physically mortal. Keep him out of hard fights.</div></div>`;
+  }
+  if (h.special === 'mercy') return `<div class="sub" style="margin-top:4px">🕊 Can erase one case per turn from the bulletin board. Erasures so far: ${G.mercyErasures}. Each one costs a piece of her identity.</div>`;
+  return '';
+}
+
+function panelCodex() {
+  const open = CODEX_ORDER.filter((id) => (G.codex || []).includes(id));
+  const sel = UI.codex && open.includes(UI.codex) ? UI.codex : open[0];
+  const e = CODEX[sel];
+  const locked = CODEX_ORDER.length - open.length;
+  return `<div class="sec"><h3>The Cosmic Hierarchy</h3>
+    <div class="row" style="gap:4px">${open.map((id) => `<button class="chipbtn ${id === sel ? 'on' : ''}" data-act="codex" data-id="${id}">${esc(CODEX[id].title)}</button>`).join('')}${locked ? `<span class="sub">${locked} entries still sealed</span>` : ''}</div></div>
+    ${e ? `<div class="card"><div class="sub" style="text-transform:uppercase;letter-spacing:.1em;color:var(--gold)">${esc(e.tier)}</div><h2 style="font-size:24px;margin:2px 0 10px">${esc(e.title)}</h2>${e.text.map((p) => `<p style="margin:0 0 10px;max-width:65ch;color:#d5dbe8">${esc(p)}</p>`).join('')}</div>` : ''}`;
+}
+
 function panelLog() {
   const entries = G.log.slice().reverse().slice(0, 300);
   let last = null;
@@ -478,8 +515,8 @@ function showNextModal() {
   if (G.over && !G.over.shown) {
     const o = G.over;
     const T = {
-      ascendant: ['🌟', 'Ascendant', `The Devourer breaks apart over the Pacific like a dying star. Every screen on Earth shows the same image: ${esc(G.org.name)}, standing in the light.<br><br>You started with five agents and a bank robbery. You ended as the most powerful force in the known universe. Whatever comes next will have to go through you.`],
-      consumed: ['🌑', 'The World Ends', 'You were not strong enough, or not fast enough. The Devourer feeds, and Earth goes quiet.'],
+      ascendant: ['🌟', 'Ascendant', `Grief is laid to rest at last. Rage, with nothing left to answer, sinks back into dormancy${findSpecial('mercy') ? ' inside his sister, who holds him gently' : ''}. Faith dreams in the prison of his own mind. Somewhere above All Things, God notices a handful of mortals who refused to give up.<br><br>You started with five agents and a bank robbery. You ended as the force that held the line when the Prime Offshoots could not. Whatever comes next will have to go through ${esc(G.org.name)}.`],
+      consumed: ['🌑', 'The Cataclysm', 'Grief and Rage met over the world. You were not strong enough, or not fast enough. Nothing is left to mourn.'],
       shutdown: ['🔒', 'Stand Down', `${esc(G.org.name)} is dissolved. Somewhere, the villains are celebrating.`],
     }[o.type];
     openModal(`<div class="art">${T[0]}</div><h2>${o.win ? 'VICTORY: ' : ''}${T[1]}</h2><div class="body"><p>${T[2]}</p><p class="sub">Week ${o.turn} · ${G.stats.solved} cases solved · ${G.stats.recruited} recruited · ${G.stats.captured} villains captured · ${G.stats.deaths} heroes lost</p></div>
@@ -492,11 +529,11 @@ function showHelp() {
   <p><b>Each turn is one week.</b> Assign heroes to cases on the <b>Bulletin</b> board and leads on the <b>Recruit</b> board, then press <b>End turn</b>. Missions resolve at the end of the turn. Each hero can do one thing per turn.</p>
   <p><b>Picking cases.</b> There will always be more cases than you can cover. Each case has a threat, a deadline and a reward. Your team wins if its power beats the threat (±25% luck). Ignored cases expire with consequences: lost approval, rising crime, villains growing stronger, or rival orgs gaining influence instead of you.</p>
   <p><b>Death.</b> Losing a fight, or winning one you were badly outmatched in, can injure or kill heroes. Agents die most easily. Cosmic-tier heroes (1200+ power) can't be killed. A Medical Bay helps.</p>
-  <p><b>Growing.</b> Research the Super Soldier Serum to start the Vanguard program. Build the Beacon Array to find abnormals. Build the Hangar to go global. Each step opens the next phase of the campaign.</p>
+  <p><b>Growing.</b> Research the Super Soldier Serum to start the Vanguard program. Build the Beacon Array to find Offshoots. Build the Hangar to go global. Each step opens the next phase of the campaign.</p>
   <p><b>Money and trust.</b> Your budget depends on Approval (the public) and Oversight (Congress). If Oversight hits 0, the program is shut down. You can keep going as a black-ops group on reduced funding.</p>
   <p><b>Politics</b> (phase 4+). Rival institutions compete with you for world influence. Ally with them, lobby them at the World Council, smear them, or raid them. Coalition partners lend champions and vote with you, but they make demands, and they'll betray you if you ignore them. Get too far ahead and they'll turn on you.</p>
   <p><b>Villains</b> come back if you can't hold them. Build Containment, and research Power Suppression Fields for the bigger ones.</p>
-  <p><b>The end.</b> Something is coming. Be strong enough when it arrives.</p></div><button class="primary" data-act="close">Got it</button>`);
+  <p><b>The cosmic war.</b> Later on, beings born of Divine Sweat take the stage. Each has rules: mortal force can't touch the Crying Lady, Faith grows with every victory, and Rage comes when defenders fall. Read the <b>Codex</b> tab as entries unlock. The right hero in the right fight matters more than raw power.</p></div><button class="primary" data-act="close">Got it</button>`);
 }
 
 renderStart();

@@ -35,8 +35,9 @@ function autoTurn() {
   }
   if (G.org.funds > 120 && G.research.cur) crashFund();
   G.prisoners.slice().forEach((p) => { if (G.org.intel > 4) prisonerAction(p.vid, 'reform'); });
-  const fin = G.incidents.find((i) => i.final);
+  const fin = G.incidents.find((i) => i.final || i.villain === 'faith' || i.villain === 'cryinglady');
   if (fin) heroes().filter((h) => h.injury === 0 && canReach(h, fin.map, fin.region)).forEach((h) => { h.assign = null; assignHero(h.id, 'inc', fin.id); });
+  if (findSpecial('hope') && G.hopeCd <= G.turn && heroes().filter((h) => h.injury > 0).length >= 3) hopeWish('heal');
   autoAssign();
   endTurn();
 }
@@ -55,7 +56,7 @@ function playGame(turns, verbose) {
   while (G.pending.length) chooseEvent(0);
   return JSON.stringify({
     over: G.over, turn: G.turn, phase: G.phase, phaseAt, stats: G.stats, heroes: heroes().length, dead: fallen().length,
-    power: heroes().reduce((s, h) => s + heroPower(h), 0), share: G.phase >= 4 ? share('player') : null,
+    power: heroes().reduce((s, h) => s + heroPower(h), 0), share: G.phase >= 4 ? share('player') : null, faith: G.faith, faithV: G.villains.faith, anchor: has('anchor'), eta: G.devourerETA,
     orgs: Object.values(G.orgs).map((o) => o.id + ':' + o.status[0] + Math.round(o.power)).join(' '),
   });
 }
