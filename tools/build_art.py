@@ -29,7 +29,7 @@ SOURCES = {
     'hope': ('7a710bd7-image.png', (420, 25, 700, 305)),
     'hope_powered': ('0fbde404-image.png', (360, 0, 640, 280)),
     'hope_torment': ('9e91d62d-image.png', (420, 60, 740, 380)),
-    'mercy': ('9166b7b7-image.jpg', (365, 75, 665, 375)),
+    'mercy': ('005d19a7-image.png', (400, 40, 720, 360)),
     'enden_peak': ('5bed2966-image.jpg', (260, 50, 760, 550)),
 }
 # Extra portrait crops taken from the Four Guardians painting
