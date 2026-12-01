@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aftershock: Age of Ember</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="start" class="screen"></div>
+
+  <div id="game" class="hidden">
+    <header id="topbar"></header>
+    <main id="main">
+      <section id="mapwrap">
+        <svg id="map" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet"></svg>
+        <div id="legend"></div>
+      </section>
+      <aside id="side">
+        <nav id="tabs"></nav>
+        <div id="panel"></div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="modal" class="hidden"><div id="modalbox"></div></div>
+  <div id="toast"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/actions.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
