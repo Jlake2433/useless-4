@@ -154,6 +154,14 @@ const EVENTS = {
     ],
   },
 
+  torment: {
+    art: '😔', img: 'hope_torment', title: 'The Torment',
+    text: () => `<p>Hope sits alone among the ruins and does not speak.</p>
+<p>Somewhere out there, Faith is wearing the galactic knight's body that used to be Hope's own: a vessel of pure goodness, now beheading his enemies with its ancient sword. Their souls are bound. Every time Faith walks free, Hope is forced to feel it, and to watch.</p>
+<p>He will still fight for you. But he is carrying something no one else can see.</p>`,
+    choices: () => [{ label: 'Sit with him a while', desc: '', apply() {} }],
+  },
+
   fallOfFaith: {
     art: '🕊', img: 'faith_hope_shadow', title: 'The Fall of Faith',
     text: () => `<p><i>"In a realm of belief, doubt is the only cage."</i></p>

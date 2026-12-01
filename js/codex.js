@@ -37,7 +37,7 @@ const CODEX = {
     'Humans and other mortal species who inhabit the worlds shaped by the forces above.',
     'Fragile yet adaptable, they remain the most unpredictable players in the cosmic game. They have the greatest capacity for change, for good or for evil.',
   ] },
-  hope: { tier: 'Prime Offshoot', title: 'Hope', art: ['hope', 'hope_powered', 'faith_hope_shadow'], text: [
+  hope: { tier: 'Prime Offshoot', title: 'Hope', art: ['hope', 'hope_torment', 'hope_powered', 'faith_hope_shadow'], text: [
     'The only being gifted directly into existence by God rather than sweated into creation. He was once the most powerful being in existence, able to grant any wish, but only if the wish aligns with God\'s will and the worthiness of the one asking.',
     'He was Faith\'s guardian knight in his galactic form, carrying mortals\' wishes to God through Faith, and their bond was so strong that breaking it would kill them both. When Faith rebelled, he tore Hope\'s soul from his body, kept the body as a slave, and forced Hope into a fragile human form. When Faith walks the world in that stolen knight\'s body, Hope is forced to watch.',
     'People see his sandals and robe and assume his power is stretchy skin. In truth he is a glass cannon: near the top of the hierarchy on paper, but physically fragile, slow to act, and unwilling to grant wishes to himself. When he does, Faith breaks free. When Hope dies, often in absurd ways, Faith takes his place.',

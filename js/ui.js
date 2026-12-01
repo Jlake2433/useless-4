@@ -33,6 +33,7 @@ function fightNames() {
 function artKey(h) {
   if (h.special === 'enden') return h.level >= 5 ? 'enden_peak_face' : 'enden_face';
   if (h.special === 'hope' && h.ascended) return 'hope_powered_face';
+  if (h.special === 'hope' && G.flags.faithFree && !G.flags.faithFallen) return 'hope_torment_face';
   return HERO_ART[h.special] || null;
 }
 function artImg(key, size, extra = '') {

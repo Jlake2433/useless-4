@@ -1042,6 +1042,7 @@ function faithBreaksFree(why) {
   G.villains.faith.power = G.faith.base;
   spawnVillainIncident('faith');
   G.pending.push({ id: 'faithFree', why });
+  if (findSpecial('hope') && !findSpecial('hope').ascended) G.pending.push({ id: 'torment' });
   unlock('faith', 'rage', 'guardians');
 }
 
