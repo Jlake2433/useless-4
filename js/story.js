@@ -135,6 +135,14 @@ const EVENTS = {
     choices: () => [{ label: 'Pray he stays away', desc: '', apply() {} }],
   },
 
+  hopeAscends: {
+    art: '✨', img: 'hope_powered', title: 'Hope Grants Himself a Wish',
+    text: () => `<p>For the first time since Faith tore his soul from his body, Hope makes a wish for himself.</p>
+<p>He rises off the ground. Light pours out of him, the power he has always had and always refused. The frail man in sandals is gone, and in his place is one of the most dangerous beings in existence.</p>
+<p>But Hope's restraint was the lock on Faith's prison. And it just cracked.</p>`,
+    choices: () => [{ label: 'It was worth it', desc: 'Hope is now a Prime-tier powerhouse.', apply() {} }],
+  },
+
   faithFree: {
     art: '👑', img: 'faith_hope_street', title: 'The First Drip Awakens',
     text: (ev) => `<p>${ev.why === 'hope' ? 'Hope is dead. When Hope dies, Faith takes his place: their souls are bound, each the other\'s prison.' : ev.why === 'wish' ? 'Hope granted a wish to himself. The crack in his restraint was all Faith needed.' : 'The Church of the Unknown has gathered enough belief.'} <b>Faith breaks free.</b></p>

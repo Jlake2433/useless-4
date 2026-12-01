@@ -1088,7 +1088,7 @@ function hopeWish(kind) {
   if (kind === 'heal') heroes().forEach((x) => (x.injury = 0));
   if (kind === 'protect') { G.org.approval = clamp(G.org.approval + 10, 0, 100); Object.values(G.us).forEach((r) => (r.crime = clamp(r.crime - 15, 0, 100))); }
   if (kind === 'bless') { const t = heroes().filter((x) => x.type !== 'galactic').sort((a, b) => heroPower(b) - heroPower(a))[0]; if (t) t.power = Math.round(t.power * 1.5); }
-  if (kind === 'self') { h.power = 5000; h.fragile = false; h.traits = Array.from(new Set(h.traits.concat(['Blaster']))); faithBreaksFree('wish'); }
+  if (kind === 'self') { h.power = 5000; h.fragile = false; h.ascended = true; h.traits = Array.from(new Set(h.traits.concat(['Blaster']))); G.pending.push({ id: 'hopeAscends' }); unlock('hope'); faithBreaksFree('wish'); }
   const msg = `Hope granted a wish: ${WISHES[kind].label}.`;
   log('✨ ' + msg, 'good');
   return msg;

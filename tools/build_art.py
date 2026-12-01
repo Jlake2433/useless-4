@@ -27,6 +27,7 @@ SOURCES = {
     'faith': ('37e88805-image.png', (380, 10, 700, 330)),
     'faith_fight': ('f56d7c66-image.png', (560, 70, 840, 350)),
     'hope': ('7a710bd7-image.png', (420, 25, 700, 305)),
+    'hope_powered': ('0fbde404-image.png', (360, 0, 640, 280)),
     'mercy': ('9166b7b7-image.jpg', (365, 75, 665, 375)),
     'enden_peak': ('5bed2966-image.jpg', (260, 50, 760, 550)),
 }

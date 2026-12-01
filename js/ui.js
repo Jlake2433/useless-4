@@ -20,6 +20,8 @@ const VILLAIN_ART = { faith: 'faith_fight_face', cleaved: 'knight_face', stormbr
 // Fighting-stance art, keyed by villain id or hero special id. Add entries as new art arrives.
 const FIGHT_ART = { faith: 'faith_fight' };
 const hasArt = (k) => typeof ART !== 'undefined' && k && ART[k];
+// Fight art for a hero on a case (some depend on the hero's current form)
+function heroFightKey(h) { if (h.special === 'hope') return h.ascended ? 'hope_powered' : null; return FIGHT_ART[h.special]; }
 function fightNames() {
   const out = [];
   Object.entries(FIGHT_ART).forEach(([id, key]) => {
@@ -30,6 +32,7 @@ function fightNames() {
 }
 function artKey(h) {
   if (h.special === 'enden') return h.level >= 5 ? 'enden_peak_face' : 'enden_face';
+  if (h.special === 'hope' && h.ascended) return 'hope_powered_face';
   return HERO_ART[h.special] || null;
 }
 function artImg(key, size, extra = '') {
@@ -118,7 +121,7 @@ function act(name, d, el) {
     case 'propose': { const type = $('#propType').value; const arg = type === 'mandate' ? $('#propRegion').value : type === 'sanctions' ? $('#propOrg').value : null; msg = proposeResolution(type, arg); break; }
     case 'office': msg = openOffice($('#officeRegion').value); break;
     case 'erase': confirmAsk('Have Mercy erase this case from reality? Each erasure takes a piece of who she is.', 'Erase it', () => toast(mercyErase(d.id))); return;
-    case 'wish': if (d.k === 'self') { confirmAsk('Ask Hope to wish for power for himself? This will crack his restraint, and Faith will break free or grow stronger.', 'Make the wish', () => toast(hopeWish('self'))); return; } msg = hopeWish(d.k); break;
+    case 'wish': if (d.k === 'self') { confirmAsk('Ask Hope to wish for power for himself? This will crack his restraint, and Faith will break free or grow stronger.', 'Make the wish', () => { toast(hopeWish('self')); }); return; } msg = hopeWish(d.k); break;
     case 'codex': UI.codex = d.id; break;
     case 'dismiss': confirmAsk(`Dismiss ${G.heroes[d.hero].alias}? They will leave for good.`, 'Dismiss', () => { G.heroes[d.hero].status = 'gone'; }); return;
     case 'endturn': {
@@ -318,7 +321,7 @@ function incidentCard(inc) {
     ${!hasArt(FIGHT_ART[inc.villain]) && inc.villain && VILLAIN_ART[inc.villain] && ART[VILLAIN_ART[inc.villain]] ? `<div class="row" style="flex-wrap:nowrap;align-items:center">${artImg(VILLAIN_ART[inc.villain], 52, 'border:2px solid #7a1f1b')}<h4 style="margin:4px 0">${esc(inc.title)}</h4></div>` : `<h4>${esc(inc.title)}</h4>`}
     ${v ? `<div class="bio">${esc(v.bio)}</div>` : ''}${counterHint(inc)}
     <div class="nums"><span>Threat <b>${th}</b> ${inc.reality && !has('anchor') ? '<span title="Fed by stolen belief: research Belief Shielding" style="color:#b3261e">×3 belief</span>' : ''}</span><span>Team <b>${tp}</b></span>${oddsStamp(team.length || (inc.allies || []).length ? ch : 0)}<span style="color:#6b5d45">Reward ${reward}</span></div>
-    ${team.some((h) => hasArt(FIGHT_ART[h.special])) ? `<div class="fightstrip">${team.filter((h) => hasArt(FIGHT_ART[h.special])).map((h) => `<img src="${ART[FIGHT_ART[h.special]]}" alt="${esc(h.alias)}" title="${esc(h.alias)}">`).join('')}</div>` : ''}
+    ${team.some((h) => hasArt(heroFightKey(h))) ? `<div class="fightstrip">${team.filter((h) => hasArt(heroFightKey(h))).map((h) => `<img src="${ART[heroFightKey(h)]}" alt="${esc(h.alias)}" title="${esc(h.alias)}">`).join('')}</div>` : ''}
     ${team.length || (inc.allies || []).length ? `<div class="teamchips">${team.map((h) => `<span class="tchip">${portrait(h, 18)}${esc(h.alias)}</span>`).join('')}${(inc.allies || []).map((o) => `<span class="tchip">🤝 ${esc(orgDef(o).name)} +${allyChampionPower(o)}</span>`).join('')}</div>` : ''}
     ${sel ? `<div class="pick">
       <div class="row" style="justify-content:space-between"><b style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Choose your team</b><button class="small ghost" data-act="sel" data-id="${inc.id}">Done</button></div>
@@ -496,8 +499,8 @@ function specialPanel(h) {
   if (h.special === 'hope') {
     const ready = !(G.hopeCd > G.turn);
     return `<div class="card" style="margin-top:6px;padding:8px;background:var(--ink)"><b style="font-size:12.5px">✨ Grant a wish</b> <span class="sub">${ready ? 'ready' : `ready in ${G.hopeCd - G.turn} turns`}</span>
-      <div class="row" style="margin-top:6px;gap:4px">${Object.entries(WISHES).map(([k, w]) => `<button class="small ${k === 'self' ? 'danger' : ''}" data-act="wish" data-k="${k}" ${ready ? '' : 'disabled'} title="${esc(w.desc)}">${esc(w.label)}</button>`).join('')}</div>
-      <div class="sub" style="margin-top:4px">Hope is physically mortal. Keep him out of hard fights.</div></div>`;
+      <div class="row" style="margin-top:6px;gap:4px">${Object.entries(WISHES).filter(([k]) => !(k === 'self' && h.ascended)).map(([k, w]) => `<button class="small ${k === 'self' ? 'danger' : ''}" data-act="wish" data-k="${k}" ${ready ? '' : 'disabled'} title="${esc(w.desc)}">${esc(w.label)}</button>`).join('')}</div>
+      <div class="sub" style="margin-top:4px">${h.ascended ? 'Hope has ascended. He is no longer fragile, but his restraint is broken.' : 'Hope is physically mortal. Keep him out of hard fights.'}</div></div>`;
   }
   if (h.special === 'mercy') return `<div class="sub" style="margin-top:4px">🕊 Can erase one case per turn from the bulletin board. Erasures so far: ${G.mercyErasures}. Each one costs a piece of her identity.</div>`;
   return '';
