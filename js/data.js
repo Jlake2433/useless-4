@@ -190,6 +190,7 @@ const VILLAINS = [
   { id: 'hexkey', alias: 'Hexkey', power: 45, phase: 1, map: 'us', bio: 'A hacker who can turn a city\'s traffic grid into a weapon.' },
   { id: 'overload', alias: 'Overload', power: 130, phase: 2, map: 'us', bio: 'A failed serum test subject who now glows like a reactor.' },
   { id: 'mesmer', alias: 'The Mesmer', power: 160, phase: 3, map: 'us', bio: 'An abnormal hypnotist who has a crowd do his robberies for him.' },
+  { id: 'grudge', alias: 'Grudge', power: 240, phase: 3, map: 'us', bio: 'A red-bearded enforcer in a three-piece suit who settles disputes with a sledgehammer. He never forgets a debt.' },
   { id: 'gravel', alias: 'Gravel', power: 210, phase: 3, map: 'us', bio: 'Made of rubble. Grows bigger with every building he knocks down.' },
   { id: 'kessel', alias: 'Baron Viktor Kessel', power: 850, phase: 4, map: 'world', bio: 'Prophet of the Church of the Unknown. He preaches that a higher power stands above God, and gathers belief for someone who is listening.' },
   { id: 'serpentine', alias: 'Serpentine', power: 480, phase: 4, map: 'world', bio: "The Church's chief assassin. Venom that dissolves armor." },

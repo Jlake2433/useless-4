@@ -199,6 +199,7 @@ function spawnVillainIncident(vid) {
     threat: Math.round(st.power), deadline: 3, reality: !!v.reality, spawned: G.turn,
   };
   st.status = 'active';
+  if (typeof CODEX !== 'undefined' && CODEX[vid]) unlock(vid);
   G.incidents.push(inc);
   return inc;
 }

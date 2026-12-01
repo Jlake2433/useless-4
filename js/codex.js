@@ -4,7 +4,7 @@
 //  Entries unlock as the campaign reveals them.
 // ============================================================
 
-const CODEX_ORDER = ['unknown', 'god', 'sweat', 'faith', 'prime', 'corrupted', 'mortals', 'hope', 'mercy', 'rage', 'siblings', 'pacifier', 'rigor', 'manipulator', 'veyron', 'enden', 'guardians', 'cryinglady', 'vroom', 'grief', 'blank'];
+const CODEX_ORDER = ['unknown', 'god', 'sweat', 'faith', 'prime', 'corrupted', 'mortals', 'hope', 'mercy', 'rage', 'siblings', 'pacifier', 'rigor', 'manipulator', 'veyron', 'grudge', 'enden', 'guardians', 'cryinglady', 'vroom', 'grief', 'blank'];
 
 const CODEX = {
   unknown: { tier: 'The Hierarchy', title: 'The Unknown', text: [
@@ -72,6 +72,10 @@ const CODEX = {
   ] },
   veyron: { tier: 'Offshoot', title: 'Veyron', art: ['veyron'], text: [
     'A centaur warrior: a man\'s body above the waist, a powerful horse below, with a spear, a weathered cloak and leather armor.',
+    'Little else is recorded about him yet.',
+  ] },
+  grudge: { tier: 'Villain', title: 'Grudge', art: ['grudge'], text: [
+    'A red-bearded enforcer in a three-piece suit who settles disputes with a sledgehammer. He never forgets a debt.',
     'Little else is recorded about him yet.',
   ] },
   enden: { tier: 'Super-being', title: 'Enden', art: ['enden', 'enden_peak'], text: [
