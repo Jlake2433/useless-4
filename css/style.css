@@ -214,11 +214,11 @@ span.plink:hover svg, span.plink:hover img { outline: 2px solid var(--gold); bor
 @media (max-width: 520px) { .catgrid { grid-template-columns: 1fr; } .catcard { grid-template-columns: 80px 1fr; } }
 
 /* ---------- roster grid ---------- */
-.tilegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; margin-top: 10px; }
+.tilegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
 .tile { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 8px; background: var(--steel-2); border: 1px solid var(--line); border-radius: 8px; text-align: left; position: relative; }
 .tile:hover { border-color: var(--gold); }
 .tile.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(240,180,60,.3); }
-.tilefig { display: flex; justify-content: center; align-items: flex-end; height: 122px; background: radial-gradient(ellipse at 50% 90%, rgba(255,255,255,.06), transparent 70%); border-radius: 6px; overflow: hidden; }
+.tilefig { display: flex; justify-content: center; align-items: flex-end; height: 154px; background: radial-gradient(ellipse at 50% 90%, rgba(255,255,255,.06), transparent 70%); border-radius: 6px; overflow: hidden; }
 .figart { object-fit: cover; object-position: center top; border-radius: 6px; }
 .tname { font-family: var(--f-display); font-size: 14px; letter-spacing: .02em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tsub { font-size: 10.5px; color: var(--muted); display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }

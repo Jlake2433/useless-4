@@ -413,7 +413,7 @@ function heroStatus(h) {
 function rosterTile(h) {
   const [cls, label] = heroStatus(h);
   return `<button class="tile ${UI.heroSel === h.id ? 'on' : ''}" data-act="herosel" data-id="${h.id}">
-    <div class="tilefig">${heroPicture(h, 118)}</div>
+    <div class="tilefig">${heroPicture(h, 150)}</div>
     <div class="tname">${esc(h.alias)}</div>
     <div class="tsub">${rankBadgeBase(h)} <span>${esc(specLabel(h))}</span></div>
     ${h.status === 'ok' ? statBars(h) : ''}
