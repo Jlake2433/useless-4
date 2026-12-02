@@ -69,6 +69,7 @@ function renderStart() {
       <label for="orgname"><b>Name your organization</b></label>
       <input id="orgname" maxlength="40" placeholder="The Vanguard Initiative">
       <div class="row"><button class="primary" data-act="start">Take command</button>
+      <button data-act="catalog" data-id="heroes">📚 Characters & Organizations</button>
       ${hasSave('auto') ? '<button data-act="continue">Continue last game</button>' : ''}
       ${hasSave('manual') ? '<button data-act="loadmanual">Load saved game</button>' : ''}</div>
     </div>
@@ -89,6 +90,9 @@ function enterGame() { $('#start').classList.add('hidden'); $('#game').classList
 function act(name, d, el) {
   let msg = null;
   switch (name) {
+    case 'catalog': UI.cat = d.id || 'heroes'; UI.catOpen = null; renderCatalog(); return;
+    case 'catopen': UI.catOpen = UI.catOpen === d.id ? null : d.id; renderCatalog(); return;
+    case 'catclose': renderStart(); window.scrollTo(0, 0); return;
     case 'start': newGame(($('#orgname').value || '').trim() || 'The Vanguard Initiative'); enterGame(); return;
     case 'continue': if (loadGame('auto')) enterGame(); else toast('No compatible save found.'); return;
     case 'loadmanual': if (loadGame('manual')) enterGame(); else toast('No compatible save found.'); return;

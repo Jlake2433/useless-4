@@ -36,6 +36,7 @@ A turn-based superhero strategy game that runs in the browser. You start as a fe
 - `js/rogue.js`: heroes going rogue
 - `js/story.js`: the few decision events
 - `js/ui.js`: interface
+- `js/catalog.js`: main-menu catalog of every character, organization, specialty and power set
 - `js/mapdata.js`, `js/art.js`: maps and the creator's character art
 - `tools/simulate.js`: headless balance test with a scripted player (`node tools/simulate.js 10 200`)
 - `tools/bundle.js`: builds a single shareable HTML file
