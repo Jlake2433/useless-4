@@ -129,6 +129,10 @@ const PROFILES = {
     origin: ['The prophet of the Church of the Unknown, called only "the Baron" by the faithful. He preaches that a power stands above God, and gathers belief for someone imprisoned who is listening to every prayer.'],
     abilities: [['The congregation', 'Every prayer in his sanctuary is a weapon.'], ['Protected', 'In game: you must uncover his recruiters, his arsenal and his assassin to reach him.']],
   },
+  mammoth: {
+    origin: ['Nobody knows his real name. He first appeared walking straight through a National Guard roadblock outside Detroit, then through the bank vault behind it. He has never been seen to stop, or to run.'],
+    abilities: [['Unstoppable momentum', 'Once he starts moving, he keeps moving: walls, vehicles and people get out of the way or go down.'], ['Armored vest and helmet', 'Red plate over a frame that bullets barely bruise.'], ['Chained fists', 'Broken chains wrapped around his forearms turn every punch into a wrecking ball.']],
+  },
   serpentine: { origin: ['The Baron\'s personal assassin, who cleans up the Church\'s loose ends.'], abilities: [['Venom', 'Dissolves armor.']] },
 };
 

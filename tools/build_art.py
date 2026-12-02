@@ -36,6 +36,7 @@ SOURCES = {
     'cataclysm': ('6d2673f0-image.png', (900, 0, 1300, 400)),
     'blank': ('346c371b-image.png', (420, 40, 860, 480)),
     'pinstripe': ('5eba00c9-image.png', (400, 0, 700, 300)),
+    'mammoth': ('mammoth-image.png', (215, 75, 385, 245)),
     'grudge': ('a5a2e059-image.png', (400, 0, 700, 300)),
     'veyron': ('c74027a9-image.png', (500, 0, 820, 320)),
     'pacifier': ('00cdd7ec-image.png', (330, 0, 650, 320)),

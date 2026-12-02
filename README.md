@@ -41,5 +41,6 @@ A turn-based superhero strategy game that runs in the browser. You start as a fe
 - `tools/simulate.js`: headless balance test with a scripted player (`node tools/simulate.js 10 200`)
 - `tools/bundle.js`: builds a single shareable HTML file
 - `tools/build_art.py`, `tools/clean_labels.py`, `tools/mapgen/`: asset pipelines
+- `assets/designs/`: original character designs drawn for the game (SVG source + render)
 
 All characters, organizations and events are original to this project and its creator's universe.

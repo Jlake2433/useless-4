@@ -300,6 +300,7 @@ const VILLAINS = [
   { id: 'mesmer', alias: 'The Mesmer', power: 160, phase: 3, map: 'us', bio: 'An abnormal hypnotist who has a crowd do his robberies for him.' },
   { id: 'pinstripe', alias: 'Pinstripe', power: 320, phase: 3, map: 'us', bio: 'A mountain of a man in a pinstripe suit and a gold watch chain. He runs his city like a business, and he never has to raise his voice.' },
   { id: 'grudge', alias: 'Grudge', power: 160, phase: 3, map: 'us', bio: 'A red-bearded enforcer in a three-piece suit who settles disputes with a sledgehammer. He never forgets a debt.' },
+  { id: 'mammoth', alias: 'Mammoth', power: 420, phase: 3, map: 'us', bio: 'A walking wall of muscle in a red armored vest and a steel helmet. Once he starts moving, nothing on Earth has stopped him.' },
   { id: 'gravel', alias: 'Gravel', power: 210, phase: 3, map: 'us', bio: 'Made of rubble. Grows bigger with every building he knocks down.' },
   { id: 'kessel', alias: 'Baron Viktor Kessel', power: 850, phase: 4, map: 'world', bio: 'Prophet of the Church of the Unknown. He preaches that a higher power stands above God, and gathers belief for someone who is listening.' },
   { id: 'serpentine', alias: 'Serpentine', power: 480, phase: 4, map: 'world', bio: "The Church's chief assassin. Venom that dissolves armor." },
