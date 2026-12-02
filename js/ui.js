@@ -5,7 +5,7 @@
 const UI = { tab: 'board', map: 'us', sel: null, filter: 'all', showReport: false, onConfirm: null, polTarget: null };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const KIND_COLOR = { trail: '#4b5563', crime: '#3b6fd8', disaster: '#e07b24', abnormal: '#8b4fd6', villain: '#b3261e', rival: '#c2410c', alien: '#1f9e7a', salvage: '#5b7290', cosmic: '#c026d3', coalition: '#2f8f4e', raid: '#7a1f1b' };
+const KIND_COLOR = { intel: '#0f766e', crime: '#3b6fd8', disaster: '#e07b24', abnormal: '#8b4fd6', villain: '#b3261e', rival: '#c2410c', alien: '#1f9e7a', salvage: '#5b7290', cosmic: '#c026d3', coalition: '#2f8f4e', raid: '#7a1f1b' };
 
 function toast(msg) { if (!msg) return; const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2800); }
 function bar(v, max, color) { return `<div class="bar"><div style="width:${clamp((v / max) * 100, 0, 100)}%;background:${color}"></div></div>`; }
@@ -63,7 +63,7 @@ function portrait(h, size = 48) {
 function renderStart() {
   $('#start').innerHTML = `<div class="start-inner">
     <div><h1 class="logo">ASCENDANT</h1><div class="tagline">From street crime to the end of the universe</div></div>
-    <p style="max-width:65ch;color:#c9d2e6">God sheds Divine Sweat, and every drop becomes a being of unparalleled power. Their blood and tears make lesser ones. And the first drop, Faith, wants it all. Build an American task force into the most powerful superhuman organization on Earth, and then beyond it. Choose which crimes to stop and whom to recruit from a bulletin board that never runs out. Outmaneuver rival institutions, put down villains, and race your power up the scale before something from out there notices.</p>
+    <p style="max-width:65ch;color:#c9d2e6">You run a federal intelligence agency for domestic threats. Build it into the most powerful superhuman institution on Earth: develop super soldiers, recruit agents and people born with powers, expose hostile organizations, and work your way up to galactic threats. Every case is a choice, and dangerous work gets people killed.</p>
     <div class="phases">${PHASES.slice(1).map((p, i) => `<div><i>PHASE ${i + 1}</i><b>${p.name}</b>${p.blurb}</div>`).join('')}</div>
     <div class="startbox">
       <label for="orgname"><b>Name your organization</b></label>
@@ -76,6 +76,7 @@ function renderStart() {
 }
 
 // ---------- Events ----------
+document.addEventListener('change', (e) => { if (e.target.id === 'rsort') { UI.rs = e.target.value; renderPanel(); } });
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-act]');
   if (!a) return;
@@ -123,8 +124,13 @@ function act(name, d, el) {
     case 'office': msg = openOffice($('#officeRegion').value); break;
     case 'erase': confirmAsk('Have Mercy erase this case from reality? Each erasure takes a piece of who she is.', 'Erase it', () => toast(mercyErase(d.id))); return;
     case 'wish': if (d.k === 'self') { confirmAsk('Ask Hope to wish for power for himself? This will crack his restraint, and Faith will break free or grow stronger.', 'Make the wish', () => { toast(hopeWish('self')); }); return; } msg = hopeWish(d.k); break;
-    case 'codex': UI.codex = d.id; break;
     case 'profile': showProfile(d.kind, d.id); return;
+    case 'herosel': UI.heroSel = d.id || null; document.getElementById('panel').scrollTop = 0; break;
+    case 'rf': UI.rf = d.id; break;
+    case 'focus': G.heroes[d.hero].focus = d.f === '' ? null : +d.f; break;
+    case 'equip': msg = equipGear(d.hero, d.g); break;
+    case 'unequip': msg = unequipGear(d.hero, d.slot); break;
+    case 'buildgear': msg = buildGear(d.g); break;
     case 'talk': msg = talkDown(d.hero); break;
     case 'rank': if (d.r === 'director' && director()) { confirmAsk(`Replace ${director().alias} as Director with ${G.heroes[d.hero].alias}?`, 'Appoint', () => toast(promote(d.hero, 'director'))); return; } msg = promote(d.hero, d.r === 'none' ? null : d.r); break;
     case 'role': msg = setRole(d.hero, d.r); break;
@@ -258,13 +264,13 @@ function worldTip(id) {
 function renderTabs() {
   const urgent = G.incidents.filter((i) => i.deadline <= 1 && !incidentHeroes(i).length).length;
   const demands = coalition().filter((o) => o.demand).length;
-  const tabs = [['board', 'Bulletin', urgent], ['recruit', 'Recruit', G.leads.length], ['roster', 'Roster'], ['base', 'Base', G.building.length ? 0 : 0], ['research', 'R&D', G.research.cur ? 0 : 1], ['politics', 'Politics', demands, G.phase >= 4], ['codex', 'Codex'], ['log', 'Log']];
+  const tabs = [['board', 'Bulletin', urgent], ['recruit', 'Recruit', G.leads.length], ['roster', 'Roster'], ['base', 'Base', G.building.length ? 0 : 0], ['research', 'R&D', G.research.cur ? 0 : 1], ['orgs', 'Organizations', G.incidents.filter((i) => i.net).length], ['politics', 'Politics', demands, G.phase >= 4], ['log', 'Log']];
   $('#tabs').innerHTML = tabs.filter((t) => t[3] !== false).map(([id, l, n]) => `<button class="${UI.tab === id ? 'on' : ''}" data-act="tab" data-id="${id}">${l}${n ? `<span class="count">${n}</span>` : ''}</button>`).join('');
 }
 
 function renderPanel() {
   const p = $('#panel');
-  const fn = { board: panelBoard, recruit: panelRecruit, roster: panelRoster, base: panelBase, research: panelResearch, politics: panelPolitics, codex: panelCodex, log: panelLog }[UI.tab];
+  const fn = { board: panelBoard, recruit: panelRecruit, roster: panelRoster, base: panelBase, research: panelResearch, politics: panelPolitics, orgs: panelOrgs, log: panelLog }[UI.tab];
   p.className = UI.tab === 'board' || UI.tab === 'recruit' ? 'corkpanel' : '';
   const top = p.scrollTop; p.innerHTML = fn(); p.scrollTop = top;
 }
@@ -282,15 +288,23 @@ function heroBusy(h) {
   return t ? (h.assign.kind === 'inc' ? 'on: ' : 'recruiting: ') + t.title.slice(0, 32) + '…' : '';
 }
 function pickList(kind, target) {
-  return heroes().slice().sort((a, b) => heroPower(b) - heroPower(a)).map((h) => {
+  const statKind = kind === 'inc' ? target.kind : null;
+  const team = kind === 'inc' ? incidentHeroes(target) : [];
+  return heroes().slice().sort((a, b) => (statKind ? statPower(b, statKind) - statPower(a, statKind) : heroPower(b) - heroPower(a))).map((h) => {
     const on = h.assign && h.assign.kind === kind && h.assign.id === target.id;
     const reach = canReach(h, target.map, target.region);
     const busy = !on && heroBusy(h);
     const blocked = kind === 'inc' && !canTake(h, target);
     const dis = !reach || h.injury > 0 || blocked;
     const why = h.rank === 'director' ? 'Director: stays at HQ' : blocked ? 'Champion: dangerous cases only' : !reach ? 'out of range' : h.injury > 0 ? `injured ${h.injury}` : busy || '';
+    const tired = (h.fatigue || 0) > 70 ? ' · <span style="color:#b3261e">exhausted</span>' : (h.fatigue || 0) > 40 ? ' · tired' : '';
+    let risk = '';
+    if (kind === 'inc' && !dis) {
+      const r = deathRisk(h, target, on ? team : team.concat([h]));
+      risk = !canDie(h) ? '<span class="risk im">immortal</span>' : `<span class="risk" style="color:${r >= 0.1 ? '#b3261e' : r >= 0.03 ? '#a76a0a' : '#3f8f5f'}">☠ ${r < 0.005 ? '<1' : Math.round(r * 100)}%</span>`;
+    }
     return `<button class="pickrow ${on ? 'on' : ''}" ${dis ? 'disabled' : ''} data-act="assign" data-hero="${h.id}" data-kind="${kind}" data-id="${target.id}">
-      ${portrait(h, 26)}<span><b>${esc(h.alias)}</b> <span style="color:#7a6c52;font-size:11.5px">${HERO_TYPES[h.type].label}${why ? ' · ' + esc(why) : ''}</span></span><span class="pw">${on ? '✔ ' : ''}${heroPower(h)}</span></button>`;
+      ${portrait(h, 26)}<span><b>${esc(h.alias)}</b> <span style="color:#7a6c52;font-size:11.5px">${esc(specLabel(h))}${why ? ' · ' + esc(why) : ''}${tired}</span></span><span class="pw">${risk} ${on ? '✔ ' : ''}${statKind ? statPower(h, statKind) : heroPower(h)}</span></button>`;
   }).join('');
 }
 
@@ -322,11 +336,11 @@ function incidentCard(inc) {
   const allies = coalition();
   return `<div class="case ${sel ? 'sel' : ''}" id="case-${inc.id}" ${sel ? '' : `data-act="sel" data-id="${inc.id}"`}>
     <div class="stripe" style="background:${KIND_COLOR[inc.kind]}"></div>
-    <div class="meta"><span>${KIND_META[inc.kind].icon} ${KIND_META[inc.kind].label}</span>${isDangerous(inc) ? '<span style="color:#7a1f1b">⚡ Champions</span>' : '<span style="color:#2f5d8a">Field job</span>'}${inc.trail ? `<span style="color:#7a1f1b">🔎 Trail link ${inc.step + 1} of ${BOSSES[inc.trail].steps.length}${inc.boss ? ': the boss' : ''}</span>` : ''}<span>${esc(where)}</span><span class="deadline ${inc.deadline <= 1 ? 'urgent' : ''}">⏳ ${inc.deadline} turn${inc.deadline === 1 ? '' : 's'} left</span></div>
+    <div class="meta"><span>${KIND_META[inc.kind].icon} ${KIND_META[inc.kind].label}</span>${isDangerous(inc) ? '<span style="color:#7a1f1b">⚡ Champions</span>' : '<span style="color:#2f5d8a">Field job</span>'}${inc.net ? `<span style="color:#7a1f1b">🕸 ${esc(netDef(inc.net).name)} · link ${inc.step + 1}/${netDef(inc.net).steps.length}${inc.boss ? ': the leader' : ''}</span>` : ''}<span>${esc(where)}</span><span class="deadline ${inc.deadline <= 1 ? 'urgent' : ''}">⏳ ${inc.deadline} turn${inc.deadline === 1 ? '' : 's'} left</span></div>
     ${hasArt(FIGHT_ART[inc.villain]) ? `<img class="fightbanner" src="${ART[FIGHT_ART[inc.villain]]}" alt="">` : ''}
     ${!hasArt(FIGHT_ART[inc.villain]) && inc.villain && VILLAIN_ART[inc.villain] && ART[VILLAIN_ART[inc.villain]] ? `<div class="row" style="flex-wrap:nowrap;align-items:center">${artImg(VILLAIN_ART[inc.villain], 52, 'border:2px solid #7a1f1b')}<h4 style="margin:4px 0">${esc(inc.title)}</h4></div>` : `<h4>${esc(inc.title)}</h4>`}
     ${v ? `<div class="bio">${esc(v.bio)} <button class="small ghost" data-act="profile" data-kind="villain" data-id="${inc.villain}">📁 Dossier</button></div>` : ''}${counterHint(inc)}
-    <div class="nums"><span>Threat <b>${th}</b> ${inc.reality && !has('anchor') ? '<span title="Fed by stolen belief: research Belief Shielding" style="color:#b3261e">×3 belief</span>' : ''}</span><span>Team <b>${tp}</b></span>${oddsStamp(team.length || (inc.allies || []).length ? ch : 0)}<span style="color:#6b5d45">Reward ${reward}</span></div>
+    <div class="nums"><span class="danger" style="background:${DANGER[dangerLevel(inc)].color}" title="Death chance scales with danger">☠ ${DANGER[dangerLevel(inc)].name}</span><span title="This case is weighted toward this stat">Needs <b>${KIND_STAT_LABEL(inc.kind)}</b></span><span>Threat <b>${th}</b> ${inc.reality && !has('anchor') ? '<span title="Fed by stolen belief: research Belief Shielding" style="color:#b3261e">×3 belief</span>' : ''}</span><span>Team <b>${tp}</b></span>${oddsStamp(team.length || (inc.allies || []).length ? ch : 0)}${team.length ? (() => { const worst = Math.max(...team.map((h) => deathRisk(h, inc, team))); return `<span style="color:${worst >= 0.1 ? '#b3261e' : '#6b5d45'}">Worst death risk ${worst < 0.005 ? '<1' : Math.round(worst * 100)}%</span>`; })() : ''}<span style="color:#6b5d45">Reward ${reward}</span></div>
     ${team.some((h) => hasArt(heroFightKey(h))) ? `<div class="fightstrip">${team.filter((h) => hasArt(heroFightKey(h))).map((h) => `<img src="${ART[heroFightKey(h)]}" alt="${esc(h.alias)}" title="${esc(h.alias)}">`).join('')}</div>` : ''}
     ${team.length || (inc.allies || []).length ? `<div class="teamchips">${team.map((h) => `<span class="tchip plink" data-act="profile" data-kind="hero" data-id="${h.id}" title="Origin and abilities">${portrait(h, 18)}${esc(h.alias)}</span>`).join('')}${(inc.allies || []).map((o) => `<span class="tchip">🤝 ${esc(orgDef(o).name)} +${allyChampionPower(o)}</span>`).join('')}</div>` : ''}
     ${sel ? `<div class="pick">
@@ -334,7 +348,7 @@ function incidentCard(inc) {
       ${pickList('inc', inc)}
       ${allies.length ? `<div class="row" style="margin-top:6px">${allies.map((o) => `<button class="small ${(inc.allies || []).includes(o.id) ? '' : 'ghost'}" data-act="ally" data-id="${inc.id}" data-org="${o.id}" ${o.champCd > 0 && !(inc.allies || []).includes(o.id) ? 'disabled' : ''}>🤝 ${esc(orgDef(o.id).name)} ${o.champCd > 0 && !(inc.allies || []).includes(o.id) ? `(${o.champCd})` : `+${allyChampionPower(o.id)}`}</button>`).join('')}</div>` : ''}
       ${findSpecial('mercy') && !inc.final && inc.villain !== 'cryinglady' && inc.villain !== 'faith' ? `<div class="row" style="margin-top:6px"><button class="small ghost" data-act="erase" data-id="${inc.id}" ${G.flags.mercyUsedTurn === G.turn ? 'disabled' : ''} title="Mercy can erase one act per turn from reality. Each use takes a piece of her identity; too many and she becomes Blank.">🕊 Mercy: erase this from reality (${G.mercyErasures} used)</button></div>` : ''}
-      <div style="font-size:12px;color:#6b5d45">A win needs your team's power to beat the threat (±25% luck). Losing or a partial win risks injuries, and heroes below Cosmic tier can die.</div>
+      <div style="font-size:12px;color:#6b5d45">Power shown is each person's strength <i>for this kind of case</i> (weighted toward ${KIND_STAT_LABEL(inc.kind)}). ☠ is their chance of dying with the team as picked. The more dangerous the case, the higher it climbs. Immortal characters can't die.</div>
     </div>` : ''}
   </div>`;
 }
@@ -376,22 +390,112 @@ function panelRecruit() {
 }
 
 // ---------- Roster ----------
-function heroCard(h) {
-  const p = heroPower(h);
-  const xpNeed = h.level * 60;
-  const status = h.status === 'rogue' ? `<span class="bad">💔 Went rogue in week ${h.rogueTurn}. Now a villain.</span>` : h.wavering ? `<span class="warn">⚠ Wavering: ${h.wavering} turn${h.wavering > 1 ? 's' : ''} before they go rogue. <button class="small" data-act="talk" data-hero="${h.id}">Talk them down (8 influence)</button> or win a mission with them.</span>` : h.status === 'dead' ? `<span class="bad">💀 Killed in action, week ${h.died}${h.diedAt ? ': ' + esc(h.diedAt) : ''}</span>` : h.injury > 0 ? `<span class="warn">🩸 Injured: ${h.injury} turn${h.injury > 1 ? 's' : ''} (half power)</span>` : h.assign ? `<span class="good">${h.assign.kind === 'train' ? '🏋 Training' : '▸ ' + esc(heroBusy(h))}</span>` : '<span class="muted">No orders</span>';
-  return `<div class="card hero"><span class="plink" data-act="profile" data-kind="hero" data-id="${h.id}" title="Origin and abilities">${portrait(h, 56)}</span><div style="min-width:0">
-    <div class="row" style="gap:6px"><span class="nm plink" data-act="profile" data-kind="hero" data-id="${h.id}" title="Origin and abilities">${esc(h.alias)}</span>${rankBadge(h)}${tierBadge(p)}<span class="sub">Lv ${h.level}</span></div>
-    <div class="sub">${esc(h.name)} · ${HERO_TYPES[h.type].icon} ${HERO_TYPES[h.type].label} · power <b class="num" style="color:var(--text)">${p}</b>${h.missions ? ` · ${h.missions} missions` : ''}</div>
-    ${chips(h.traits)}${h.relic ? `<div class="sub" style="color:var(--gold)">⚔ ${esc(h.relic)}</div>` : ''}${h.status === 'ok' ? specialPanel(h) : ''}
-    ${h.status !== 'dead' ? (h.level >= 10 ? '<div class="sub">Max level</div>' : `<div class="row" style="gap:6px;font-size:11px"><span class="muted">XP</span><div style="width:90px">${bar(h.xp, xpNeed, '#f0b43c')}</div><span class="num muted">${h.xp}/${xpNeed}</span></div>`) : ''}
-    <div style="font-size:12.5px;margin-top:4px">${status}</div>
-    ${h.status === 'ok' ? `<div class="row" style="margin-top:6px">${rankButtons(h)}${h.rank === 'director' ? '' : `<button class="small" data-act="train" data-hero="${h.id}" ${G.fac.training < 1 ? 'disabled title="Build the Hero Wing"' : ''}>${h.assign && h.assign.kind === 'train' ? 'Stop training' : 'Train'}</button>`}${h.assign ? `<button class="small" data-act="unassign" data-hero="${h.id}">Clear orders</button>` : ''}<button class="small danger" data-act="dismiss" data-hero="${h.id}">Dismiss</button></div>` : ''}
-    <div class="sub" style="margin-top:4px;font-style:italic">${esc(h.bio)}</div>
-  </div></div>`;
+const STAT_COL = ['#e5534b', '#38bdf8', '#a78bfa'];
+function statBars(h, wide) {
+  const v = statValues(h), max = Math.max(60, ...v);
+  return `<div class="statbars ${wide ? 'wide' : ''}">${STAT_NAMES.map((n, i) => `<div class="sb"><span>${wide ? n : n[0]}</span><div class="bar"><div style="width:${Math.min(100, (v[i] / max) * 100)}%;background:${STAT_COL[i]}"></div></div><b class="num">${v[i]}</b></div>`).join('')}</div>`;
+}
+function heroStatus(h) {
+  if (h.status === 'rogue') return ['bad', 'Gone rogue'];
+  if (h.status === 'dead') return ['bad', `KIA, week ${h.died}`];
+  if (h.wavering) return ['warn', `Wavering (${h.wavering})`];
+  if (h.injury > 0) return ['bad', `Injured ${h.injury}`];
+  if (h.rank === 'director') return ['good', 'At HQ'];
+  if (h.assign && h.assign.kind === 'train') return ['good', 'Training'];
+  if (h.assign) return ['good', 'On assignment'];
+  if ((h.fatigue || 0) > 70) return ['warn', 'Exhausted'];
+  return ['muted', 'Ready'];
+}
+function rosterTile(h) {
+  const [cls, label] = heroStatus(h);
+  return `<button class="tile ${UI.heroSel === h.id ? 'on' : ''}" data-act="herosel" data-id="${h.id}">
+    <div class="tilefig">${heroPicture(h, 118)}</div>
+    <div class="tname">${esc(h.alias)}</div>
+    <div class="tsub">${rankBadgeBase(h)} <span>${esc(specLabel(h))}</span></div>
+    ${h.status === 'ok' ? statBars(h) : ''}
+    <div class="tstat"><span class="${cls}">${label}</span><span class="num">${h.status === 'ok' ? heroPower(h) : ''}</span></div>
+    ${h.status === 'ok' && (h.fatigue || 0) > 0 ? `<div class="fat" title="Fatigue ${h.fatigue}"><div style="width:${h.fatigue}%"></div></div>` : ''}
+  </button>`;
+}
+const ROSTER_FILTERS = [['all', 'All'], ['ready', 'Ready'], ['field', 'Field agents'], ['champ', 'Champions'], ['cmd', 'Command'], ['hurt', 'Hurt or tired']];
+function rosterFilter(h) {
+  switch (UI.rf || 'all') {
+    case 'ready': return h.injury === 0 && !h.assign && h.rank !== 'director' && (h.fatigue || 0) <= 70;
+    case 'field': return !h.rank && roleOf(h) !== 'champion';
+    case 'champ': return roleOf(h) === 'champion';
+    case 'cmd': return !!h.rank;
+    case 'hurt': return h.injury > 0 || (h.fatigue || 0) > 40;
+    default: return true;
+  }
+}
+const ROSTER_SORTS = { power: ['Power', (h) => -heroPower(h)], level: ['Level', (h) => -h.level], com: ['Combat', (h) => -statValues(h)[0]], int: ['Intel', (h) => -statValues(h)[1]], stl: ['Stealth', (h) => -statValues(h)[2]], fatigue: ['Freshest', (h) => h.fatigue || 0], name: ['Name', (h) => h.alias] };
+function panelRoster() {
+  if (UI.heroSel && G.heroes[UI.heroSel]) return heroDetail(G.heroes[UI.heroSel]);
+  const all = heroes();
+  const sortFn = (ROSTER_SORTS[UI.rs] || ROSTER_SORTS.power)[1];
+  const hs = all.filter(rosterFilter).sort((a, b) => { const x = sortFn(a), y = sortFn(b); return x < y ? -1 : x > y ? 1 : 0; });
+  const dead = fallen(), rogues = Object.values(G.heroes).filter((h) => h.status === 'rogue');
+  const n = (f) => all.filter(f).length;
+  return `<div class="sec"><h3>Roster · ${all.length}/${rosterCap()}</h3>
+    <div class="row" style="gap:12px;font-size:12.5px;margin-bottom:8px"><span>Command <b>${n((h) => h.rank)}</b> <span class="sub">(Director ${director() ? 1 : 0}/1, Captains ${captains().length}/${captainSlots()})</span></span><span>Champions <b>${n((h) => roleOf(h) === 'champion')}</b></span><span>Field agents <b>${n((h) => !h.rank && roleOf(h) !== 'champion')}</b></span></div>
+    <div class="row" style="gap:4px">${ROSTER_FILTERS.map(([id, l]) => `<button class="chipbtn ${(UI.rf || 'all') === id ? 'on' : ''}" data-act="rf" data-id="${id}">${l}</button>`).join('')}
+      <span class="spacer"></span><label class="sub" for="rsort">Sort</label><select id="rsort" data-act-change="rs">${Object.entries(ROSTER_SORTS).map(([k, [l]]) => `<option value="${k}" ${(UI.rs || 'power') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="tilegrid">${hs.map(rosterTile).join('') || '<p class="sub">Nobody matches this filter.</p>'}</div>
+    <p class="sub" style="margin-top:10px">Click anyone to manage them: gear, training focus, promotions and their file. <b>Field agents</b> take any case; <b>Champions</b> only dangerous ones. Rest people between missions: fatigue over 70 cuts power and raises injuries.</p></div>
+    ${rogues.length ? `<div class="sec"><h3>Gone rogue · ${rogues.length}</h3><div class="tilegrid">${rogues.map(rosterTile).join('')}</div></div>` : ''}
+    ${dead.length ? `<div class="sec"><h3>Memorial wall · ${dead.length}</h3><div class="tilegrid">${dead.map(rosterTile).join('')}</div></div>` : ''}`;
+}
+function gearSlotRow(h, slot) {
+  const cur = h.gear && h.gear[slot];
+  if (!gearAllowed(h, slot)) return `<div class="gslot"><span class="gname">${slot}</span><span class="sub">Can't use</span></div>`;
+  const opts = Object.entries(GEAR).filter(([id, g]) => g.slot === slot && has(g.req));
+  const avail = opts.filter(([id]) => (G.armory[id] || 0) > 0 && id !== cur);
+  return `<div class="gslot"><span class="gname">${slot}</span><span class="gcur">${cur ? `<b>${esc(GEAR[cur].name)}</b> <span class="sub">${gearDesc(GEAR[cur])}</span>` : '<span class="sub">Empty</span>'}</span>
+    <span class="row" style="gap:4px">${avail.map(([id, g]) => `<button class="small" data-act="equip" data-hero="${h.id}" data-g="${id}">Equip ${esc(g.name)} (${G.armory[id]})</button>`).join('')}${cur ? `<button class="small" data-act="unequip" data-hero="${h.id}" data-slot="${slot}">Remove</button>` : ''}${!opts.length ? '<span class="sub">Research gear in R&D</span>' : !avail.length && !cur ? '<span class="sub">Build some in Base → Armory</span>' : ''}</span></div>`;
+}
+function gearDesc(g) {
+  const p = [];
+  if (g.pow) p.push(`+${Math.round((g.pow - 1) * 100)}% power`);
+  if (g.com) p.push(`+${Math.round((g.com - 1) * 100)}% Combat`);
+  if (g.int) p.push(`+${Math.round((g.int - 1) * 100)}% Intel`);
+  if (g.stl) p.push(`+${Math.round((g.stl - 1) * 100)}% Stealth`);
+  if (g.death) p.push(`-${Math.round((1 - g.death) * 100)}% death`);
+  if (g.inj) p.push(`-${Math.round((1 - g.inj) * 100)}% injury`);
+  return p.join(', ');
+}
+function heroDetail(h) {
+  const p = heroPower(h), xpNeed = h.level * 60;
+  const [cls, label] = heroStatus(h);
+  const key = h.special || PROFILE_ALIAS[h.alias];
+  const P = PROFILES[key];
+  const origin = P ? P.origin : genericOrigin(h);
+  const ok = h.status === 'ok';
+  return `<div class="sec"><button class="small" data-act="herosel" data-id="">← Back to roster</button></div>
+  <div class="detail">
+    <div class="dfig">${heroPicture(h, 250)}</div>
+    <div class="dmain">
+      <div class="row" style="gap:6px">${rankBadge(h)}${tierBadge(p)}<span class="sub">Lv ${h.level}</span></div>
+      <h2 style="font-size:28px;margin:4px 0 0">${esc(h.alias)}</h2>
+      <div class="sub">${esc(h.name)} · ${HERO_TYPES[h.type].icon} ${esc(specLabel(h))} · power <b class="num" style="color:var(--text)">${p}</b>${!canDie(h) ? ' · <span class="good">cannot die</span>' : ''}</div>
+      <div style="margin:10px 0">${statBars(h, true)}</div>
+      <div class="kv"><b>Status</b><span class="${cls}">${label}${h.assign && h.assign.kind !== 'train' ? ': ' + esc(heroBusy(h)) : ''}</span>
+        ${ok ? `<b>Fatigue</b><span><span class="num">${h.fatigue || 0}</span> ${bar(h.fatigue || 0, 100, (h.fatigue || 0) > 70 ? '#e5534b' : '#e6a23c')}</span>` : ''}
+        ${ok && h.level < 10 ? `<b>XP</b><span><span class="num">${h.xp}/${xpNeed}</span> ${bar(h.xp, xpNeed, '#f0b43c')}</span>` : ''}</div>
+      ${ok ? specialPanel(h) : ''}
+    </div>
+  </div>
+  ${ok ? `<div class="sec"><h3>Orders</h3><div class="row">${h.rank === 'director' ? '<span class="sub">The Director runs operations from HQ.</span>' : `<button class="small" data-act="train" data-hero="${h.id}" ${G.fac.training < 1 ? 'disabled title="Build the Hero Wing"' : ''}>${h.assign && h.assign.kind === 'train' ? 'Stop training' : 'Train this week'}</button>`}${h.assign ? `<button class="small" data-act="unassign" data-hero="${h.id}">Clear orders (rest)</button>` : ''}</div>
+    <div class="row" style="margin-top:8px"><span class="sub">Training focus:</span>${STAT_NAMES.map((n, i) => `<button class="small ${h.focus === i ? 'primary' : ''}" data-act="focus" data-hero="${h.id}" data-f="${i}">${n}</button>`).join('')}<button class="small ${h.focus == null ? 'primary' : ''}" data-act="focus" data-hero="${h.id}" data-f="">XP only</button></div>
+    <p class="sub">Each week of training with a focus permanently raises that stat a little. Resting (no orders) clears fatigue fastest.</p></div>
+  <div class="sec"><h3>Gear</h3>${GEAR_SLOTS.map((sl) => gearSlotRow(h, sl)).join('')}</div>
+  <div class="sec"><h3>Position</h3><div class="row">${rankButtons(h)}</div></div>` : ''}
+  <div class="sec"><h3>Abilities</h3><div class="abil">${(P ? P.abilities : []).map(([a, d]) => `<div><b>${esc(a)}</b><span>${esc(d)}</span></div>`).join('')}${h.traits.map((t) => `<div><b>${esc(t)}</b><span>${esc(TRAITS[t] || '')}</span></div>`).join('')}${SPECS[h.spec] ? `<div><b>${esc(SPECS[h.spec].label)}</b><span>${esc(SPECS[h.spec].desc)}</span></div>` : ''}</div></div>
+  <div class="sec"><h3>File</h3>${origin.filter(Boolean).map((t) => `<p style="margin:0 0 8px;color:#d5dbe8;max-width:65ch">${esc(t)}</p>`).join('')}
+    <div class="kv"><b>Missions</b><span>${h.missions}</span><b>Joined</b><span>week ${h.joined}</span>${h.relic ? `<b>Relic</b><span>${esc(h.relic)}</span>` : ''}</div></div>
+  ${ok ? `<div class="sec"><button class="small danger" data-act="dismiss" data-hero="${h.id}">Dismiss from ${esc(G.org.name)}</button></div>` : ''}`;
 }
 function rankBadge(h) {
-  if (h.wavering) return '<span class="rk" style="background:#7a4a0a;color:#fde68a">⚠ Wavering</span>' + rankBadgeBase(h);
+  if (h.wavering) return `<span class="rk" style="background:#7a4a0a;color:#fde68a">⚠ Wavering</span><button class="small" data-act="talk" data-hero="${h.id}">Talk them down (8 influence)</button>` + rankBadgeBase(h);
   return rankBadgeBase(h);
 }
 function rankBadgeBase(h) {
@@ -411,27 +515,6 @@ function rankButtons(h) {
   }
   return b.join('');
 }
-function rosterGroups(hs) {
-  const groups = [
-    ['Command', hs.filter((h) => h.rank)],
-    ['Champions', hs.filter((h) => !h.rank && roleOf(h) === 'champion')],
-    ['Field agents', hs.filter((h) => !h.rank && roleOf(h) !== 'champion')],
-  ];
-  return groups.map(([t, list]) => `<h4 class="rgrp">${t} · ${list.length}${t === 'Command' ? ` <span class="sub">(Director ${director() ? 1 : 0}/1, Captains ${captains().length}/${captainSlots()})</span>` : ''}</h4>${list.map(heroCard).join('') || `<p class="sub">${t === 'Command' ? 'Nobody yet. Promote a Captain from the cards below.' : 'None.'}</p>`}`).join('');
-}
-
-function panelRoster() {
-  const hs = heroes().sort((a, b) => heroPower(b) - heroPower(a));
-  const total = hs.reduce((s, h) => s + heroPower(h), 0);
-  const dead = fallen();
-  const rogues = Object.values(G.heroes).filter((h) => h.status === 'rogue');
-  return `<div class="sec"><h3>Roster · ${hs.length}/${rosterCap()} · total power ${total}</h3>
-    <p class="sub"><b>Field agents</b> take any case. <b>Champions</b>, your real superpowered heroes, only take dangerous ones: villains, rival strikes, cosmic threats and anything with a threat of 300+. <b>Captains</b> give their team +15% power and fewer casualties. The <b>Director</b> runs things from HQ: +1 mission per turn, +3 influence and better recruiting.</p>
-    ${rosterGroups(hs)}</div>
-    ${rogues.length ? `<div class="sec"><h3>Gone rogue · ${rogues.length}</h3>${rogues.map(heroCard).join('')}</div>` : ''}
-    ${dead.length ? `<div class="sec"><h3>Memorial wall · ${dead.length}</h3>${dead.map(heroCard).join('')}</div>` : ''}`;
-}
-
 // ---------- Base ----------
 function panelBase() {
   const facs = Object.entries(FACILITIES).map(([id, f]) => {
@@ -447,29 +530,33 @@ function panelBase() {
   const cap = CONTAIN_CAP[G.fac.containment];
   const pris = G.prisoners.map((p) => { const v = villainDef(p.vid), st = G.villains[p.vid]; return `<div class="card" style="margin-top:8px"><b class="plink" data-act="profile" data-kind="villain" data-id="${p.vid}">${esc(v.alias)}</b> <span class="sub">power ${st.power} · held ${G.turn - p.since} turns</span><div class="sub">${esc(v.bio)}</div>
     <div class="row" style="margin-top:6px"><button class="small" data-act="prisoner" data-id="${p.vid}" data-op="reform">Attempt to reform (2 intel)</button><button class="small" data-act="prisoner" data-id="${p.vid}" data-op="transfer">Transfer to supermax (+2 oversight)</button></div></div>`; }).join('');
-  return `<div class="sec"><h3>Headquarters · ${esc(G.org.name)}</h3><p class="sub">Up to two construction projects at a time. Upkeep grows with every level you build.</p>${facs}</div>
+  const gearRows = Object.entries(GEAR).filter(([id, g]) => has(g.req)).map(([id, g]) => {
+    const worn = heroes().filter((h) => Object.values(h.gear || {}).includes(id)).length;
+    return `<div class="card res"><div><b>${esc(g.name)}</b> <span class="sub">${g.slot}</span><div class="sub">${gearDesc(g)}</div><div class="sub">In armory <b class="num">${G.armory[id] || 0}</b> · worn <b class="num">${worn}</b></div></div><div><button class="small primary" data-act="buildgear" data-g="${id}" ${G.org.funds < g.cost ? 'disabled' : ''}>Manufacture ${fmtM(g.cost)}</button></div></div>`;
+  }).join('');
+  return `<div class="sec"><h3>Armory</h3>${gearRows ? `<p class="sub">Manufacture gear here, then equip it from each person's roster page.</p>${gearRows}` : '<p class="sub">No gear yet. Research Kevlar-Weave Suits, Smart Rifles or Tactical Optics in R&D.</p>'}</div>
+    <div class="sec"><h3>Headquarters · ${esc(G.org.name)}</h3><p class="sub">Up to two construction projects at a time. Upkeep grows with every level you build.</p>${facs}</div>
     <div class="sec"><h3>Containment · ${G.prisoners.length}/${cap}</h3>${cap ? '' : '<p class="sub">Without Containment, defeated villains escape and come back stronger.</p>'}${!has('suppress') && cap ? '<p class="sub">You can only hold street-level and enhanced villains until you research Power Suppression Fields.</p>' : ''}${pris || (cap ? '<p class="sub">Empty.</p>' : '')}</div>`;
 }
 
 // ---------- Research ----------
 function panelResearch() {
   const cur = RESEARCH.find((r) => r.id === G.research.cur);
-  const row = (r) => {
+  const node = (r) => {
     const done = has(r.id), avail = researchAvailable(r), isCur = G.research.cur === r.id;
     const reqs = r.req.filter((x) => !has(x)).map((x) => RESEARCH.find((y) => y.id === x).name);
-    return `<div class="card res ${done ? 'done' : ''} ${isCur ? 'cur' : ''}"><div><b>${esc(r.name)}</b> ${r.milestone ? '<span class="phasepill" style="font-size:10px">Milestone</span>' : ''}<div class="sub">${esc(r.desc)}</div>${reqs.length ? `<div class="sub warn">Requires: ${esc(reqs.join(', '))}</div>` : ''}${isCur ? `<div style="margin-top:4px">${bar(G.research.prog, r.cost, '#f0b43c')}</div>` : ''}</div>
-      <div style="text-align:right">${done ? '<span class="good">✔ Done</span>' : isCur ? `<span class="num">${G.research.prog}/${r.cost}</span>` : avail ? `<button class="small primary" data-act="research" data-id="${r.id}">Research</button><div class="sub num">${r.cost} pts</div>` : `<span class="sub num">${r.cost} pts</span>`}</div></div>`;
+    const st = done ? 'done' : isCur ? 'cur' : avail ? 'avail' : 'locked';
+    return `<div class="rnode ${st}" ${avail && !isCur ? `data-act="research" data-id="${r.id}" title="Click to research"` : ''}>
+      <div class="rn-top"><b>${esc(r.name)}</b>${r.gear ? '<span class="gtag">GEAR</span>' : ''}${r.milestone ? '<span class="gtag">KEY</span>' : ''}</div>
+      <div class="rn-desc">${esc(r.desc)}</div>
+      <div class="rn-foot">${done ? '<span class="good">✔ Complete</span>' : isCur ? `<span class="num">${G.research.prog}/${r.cost}</span>${bar(G.research.prog, r.cost, '#f0b43c')}` : avail ? `<span class="num">${r.cost} pts</span><span class="good">Research ▸</span>` : `<span class="num">${r.cost} pts</span><span class="sub">Needs ${esc(reqs.join(', '))}</span>`}</div>
+    </div>`;
   };
-  const avail = RESEARCH.filter((r) => researchAvailable(r) && G.research.cur !== r.id);
-  const locked = RESEARCH.filter((r) => !has(r.id) && !researchAvailable(r));
-  const done = RESEARCH.filter((r) => has(r.id));
-  return `<div class="sec"><h3>R&D Lab</h3>
-    <div class="kv"><b>Current</b><span>${cur ? esc(cur.name) : '<span class="warn">Nothing. Pick a project below.</span>'}</span><b>Per turn</b><span class="num">+${rpIncome()} points</span><b>Banked</b><span class="num">${G.org.rp} points</span></div>
-    <div class="row" style="margin-top:8px"><button data-act="crash">Crash program: ${fmtM(crashCost())} → +${crashRP()} points</button></div>
-    ${cur ? `<div style="margin-top:10px">${row(cur)}</div>` : ''}</div>
-    <div class="sec"><h3>Available</h3>${avail.map(row).join('') || '<p class="sub">Nothing new right now.</p>'}</div>
-    <div class="sec"><h3>Future</h3>${locked.map(row).join('') || '<p class="sub">Everything is unlocked.</p>'}</div>
-    ${done.length ? `<div class="sec"><h3>Completed</h3>${done.map(row).join('')}</div>` : ''}`;
+  const total = RESEARCH.length, done = RESEARCH.filter((r) => has(r.id)).length;
+  return `<div class="sec"><h3>R&D Lab · ${done}/${total} complete</h3>
+    <div class="kv"><b>Current</b><span>${cur ? esc(cur.name) : '<span class="warn">Nothing. Click a project below.</span>'}</span><b>Per turn</b><span class="num">+${rpIncome()} points</span><b>Banked</b><span class="num">${G.org.rp} points</span></div>
+    <div class="row" style="margin-top:8px"><button data-act="crash">Crash program: ${fmtM(crashCost())} → +${crashRP()} points</button></div></div>
+    ${RESEARCH_BRANCHES.map(([b, name]) => { const list = RESEARCH.filter((r) => r.b === b); return `<div class="sec"><h3>${name} · ${list.filter((r) => has(r.id)).length}/${list.length}</h3><div class="rgrid">${list.map(node).join('')}</div></div>`; }).join('')}`;
 }
 
 // ---------- Politics ----------
@@ -544,14 +631,23 @@ function specialPanel(h) {
   return '';
 }
 
-function panelCodex() {
-  const open = CODEX_ORDER.filter((id) => (G.codex || []).includes(id));
-  const sel = UI.codex && open.includes(UI.codex) ? UI.codex : open[0];
-  const e = CODEX[sel];
-  const locked = CODEX_ORDER.length - open.length;
-  return `<div class="sec"><h3>The Cosmic Hierarchy</h3>
-    <div class="row" style="gap:4px">${open.map((id) => `<button class="chipbtn ${id === sel ? 'on' : ''}" data-act="codex" data-id="${id}">${esc(CODEX[id].title)}</button>`).join('')}${locked ? `<span class="sub">${locked} entries still sealed</span>` : ''}</div></div>
-    ${e ? `<div class="card">${(e.art || []).filter((k) => ART[k]).length ? `<div class="codexart">${e.art.filter((k) => ART[k]).map((k) => `<img src="${ART[k]}" alt="${esc(e.title)}">`).join('')}</div>` : ''}<div class="sub" style="text-transform:uppercase;letter-spacing:.1em;color:var(--gold)">${esc(e.tier)}</div><h2 style="font-size:24px;margin:2px 0 10px">${esc(e.title)}</h2>${e.text.map((p) => `<p style="margin:0 0 10px;max-width:65ch;color:#d5dbe8">${esc(p)}</p>`).join('')}</div>` : ''}`;
+function panelOrgs() {
+  const icon = { intel: '🕵', crime: '🚨', lt: '💀', boss: '👑' };
+  const cards = NETWORKS.map((n) => {
+    const t = G.nets && G.nets[n.id];
+    if (!t) return `<div class="card orgnet locked"><div class="row"><b>???</b><span class="tierpill">${n.tier}</span><span class="sub">Not yet detected (clearance level ${n.phase})</span></div></div>`;
+    const nodes = netNodes(n.id);
+    const status = t.done ? '<span class="st coalition">Dismantled</span>' : '<span class="st hostile">Active</span>';
+    return `<div class="card orgnet ${t.done ? 'done' : ''}">
+      <div class="row"><b style="font-family:var(--f-display);font-size:18px">${esc(n.name)}</b><span class="tierpill">${n.tier}</span>${status}</div>
+      <p class="sub" style="margin:4px 0 10px">${esc(n.front)}</p>
+      <div class="chain">${nodes.map((nd) => `<div class="cnode ${nd.status} ${nd.kind}" ${nd.villain && nd.status !== 'hidden' ? `data-act="profile" data-kind="villain" data-id="${nd.villain}"` : ''}>
+        <div class="cdot">${nd.status === 'hidden' ? '?' : icon[nd.kind] || '🕵'}</div><div class="clabel">${esc(nd.label)}</div>${nd.status === 'active' ? '<div class="cnow">ON THE BOARD</div>' : nd.status === 'down' ? '<div class="cdone">✔</div>' : ''}</div>`).join('<div class="clink"></div>')}</div>
+      <div class="sub" style="margin-top:8px">${t.done ? `Dismantled in week ${t.doneTurn}.` : `Leader: ${t.step >= n.steps.length - 1 ? esc(villainDef(n.boss).alias) : 'unknown'} · power ${G.villains[n.boss].power}${t.cold ? ` · trail went cold ${t.cold}×` : ''}`} · Reward: $${n.reward.funds}M, +${n.reward.approval} approval${n.reward.rp ? `, +${n.reward.rp} research` : ''}</div>
+    </div>`;
+  }).join('');
+  return `<div class="sec"><h3>Hostile organizations</h3>
+    <p class="sub">Every organization is a chain: investigate it, raid it, take down its lieutenants, then its leader. Each solved link puts the next one on the bulletin board. Let a link expire and you lose ground while they grow. Organizations you leave alone also run operations of their own.</p>${cards}</div>`;
 }
 
 function panelLog() {
@@ -575,8 +671,6 @@ function showNextModal() {
   }
   if (G.pending.length) {
     const ev = G.pending[0]; showEventHook(ev); const d = EVENTS[ev.id];
-    if (ev.id === 'comic') { openModal(renderComic(ev.comic)); document.getElementById('modalbox').classList.add('comicbox'); renderAll(); return; }
-    document.getElementById('modalbox').classList.remove('comicbox');
     const imgKey = typeof d.img === 'function' ? d.img(ev) : d.img;
     openModal(`${imgKey && ART[imgKey] ? `${d.silhouette ? '<div class="silwrap">' : ''}<img class="evimg${d.silhouette ? ' silhouette' : ''}" src="${ART[imgKey]}" alt="">${d.silhouette ? '</div>' : ''}` : `<div class="art">${d.art}</div>`}<h2>${esc(d.title)}</h2><div class="body">${d.text(ev)}</div>${d.choices(ev).map((c, i) => `<button class="choice" data-act="choice" data-i="${i}"><b>${esc(c.label)}</b>${c.desc ? `<small>${esc(c.desc)}</small>` : ''}</button>`).join('')}`);
     renderAll();
@@ -611,8 +705,8 @@ function showProfile(kind, id) {
     const key = h.special || PROFILE_ALIAS[h.alias];
     const P = PROFILES[key];
     const pw = kind === 'hero' ? heroPower(h) : Math.round(h.power * typeMult(h.type));
-    name = h.alias; sub = `${esc(h.name)} · ${HERO_TYPES[h.type].icon} ${HERO_TYPES[h.type].label} · ${tierBadge(pw)} · power <b class="num">${pw}</b>`;
-    art = heroFullArt(h); face = art ? '' : portrait(h, 120);
+    name = h.alias; sub = `${esc(h.name)} · ${HERO_TYPES[h.type].icon} ${esc(SPECS[h.spec] ? SPECS[h.spec].label : HERO_TYPES[h.type].label)} · ${tierBadge(pw)} · power <b class="num">${pw}</b>${h.stats ? ` · <span class="num">C ${Math.round(pw * h.stats[0])} / I ${Math.round(pw * h.stats[1])} / S ${Math.round(pw * h.stats[2])}</span>` : ''}`;
+    art = heroFullArt(h); face = art ? '' : figure({ ...h, id: h.id }, 260);
     origin = P ? P.origin.slice() : genericOrigin(h);
     abilities = P ? P.abilities : [];
     traits = h.traits;
@@ -629,15 +723,15 @@ function showProfile(kind, id) {
     name = v.alias; sub = `☠ Villain · ${tierBadge(st.power || v.power)} · power <b class="num">${st.power || v.power}</b>`;
     art = hasArt(FIGHT_ART[id]) ? FIGHT_ART[id] : hasArt(id) ? id : rogueArt(id);
     if (!art && hasArt(VILLAIN_ART[id])) art = VILLAIN_ART[id];
-    if (!art && v.fromHero && G.heroes[v.fromHero]) face = portrait(G.heroes[v.fromHero], 120);
+    if (!art && v.fromHero && G.heroes[v.fromHero]) face = figure(G.heroes[v.fromHero], 260);
     origin = P ? P.origin.slice() : genericVillainOrigin(id);
     abilities = P ? P.abilities : [];
     const label = { dormant: 'At large', active: 'Active', fled: 'Escaped, will return', captured: 'In your Containment', defeated: 'Defeated' }[st.status] || 'Unknown';
     record = [['Status', label]];
     if (st.escapes) record.push(['Escapes', st.escapes]);
-    if (BOSSES[id] && G.trails && G.trails[id]) record.push(['Trail', G.trails[id].done ? 'Closed' : `Link ${G.trails[id].step + 1} of ${BOSSES[id].steps.length}`]);
+    const net = NETWORKS.find((n) => n.boss === id || n.steps.some((s) => s.lt === id));
+    if (net) record.push(['Organization', `${esc(net.name)}${net.boss === id ? ' (leader)' : ''}`]);
   }
-  document.getElementById('modalbox').classList.remove('comicbox');
   openModal(`<div class="dossier">
     ${art ? `<img class="dossart" src="${ART[art]}" alt="">` : `<div class="dossface">${face}</div>`}
     <div class="dossbody">
@@ -651,50 +745,15 @@ function showProfile(kind, id) {
     <button class="primary" data-act="close" style="margin-top:14px">Close</button>`);
 }
 
-// ---------- Comic showdown ----------
-function comicVillainArt(vid) {
-  const k = FIGHT_ART[vid] || (hasArt(vid) ? vid : null);
-  return hasArt(k) ? `<img src="${ART[k]}" alt="">` : `<div class="cpfallback">💀</div>`;
-}
-function comicHeroArt(id, big) {
-  const h = G.heroes[id]; if (!h) return '';
-  const fk = big && hasArt(heroFightKey(h)) ? heroFightKey(h) : null;
-  const full = fk || (hasArt(h.special) && h.special) || null;
-  if (full) return `<img src="${ART[full]}" alt="">`;
-  return `<div class="cpportrait">${portrait(h, big ? 150 : 96)}</div>`;
-}
-function renderComic(c) {
-  const panel = (p, i) => {
-    let art = '';
-    if (p.villain && p.heroes) art = `<div class="cpsplit">${comicVillainArt(p.villain)}${comicHeroArt(p.heroes[0], false)}</div>`;
-    else if (p.villain) art = comicVillainArt(p.villain);
-    else if (p.heroes && p.heroes.length > 1) art = `<div class="cpgroup">${p.heroes.map((id) => comicHeroArt(id, false)).join('')}</div>`;
-    else if (p.heroes) art = comicHeroArt(p.heroes[0], p.fight);
-    else art = `<div class="cpfallback cpend">${c.outcome === 'win' ? '★' : '…'}</div>`;
-    return `<div class="cpanel ${p.wide ? 'wide' : ''} ${p.mourn ? 'mourn' : ''} ${p.down ? 'down' : ''} ${p.hurt ? 'hurt' : ''}">
-      <div class="cpart">${art}</div>
-      ${p.caption ? `<div class="cpcap">${esc(p.caption)}</div>` : ''}
-      ${p.says ? `<div class="cpsay">${esc(p.says)}</div>` : ''}
-      ${p.sfx ? `<div class="cpsfx">${esc(p.sfx)}</div>` : ''}
-    </div>`;
-  };
-  const verdict = c.outcome === 'win' ? 'VICTORY' : c.outcome === 'partial' ? 'TO BE CONTINUED…' : 'DEFEAT';
-  return `<div class="comic"><div class="comichead"><span>${esc(G.org.name).toUpperCase()} · ISSUE #${c.no}</span><b>${esc(c.title)}</b></div>
-    <div class="comicgrid">${c.panels.map(panel).join('')}</div>
-    <div class="comicfoot"><span class="verdict ${c.outcome}">${verdict}</span><span class="num">Team ${c.tp} vs threat ${c.th}</span></div></div>
-    <button class="choice" data-act="choice" data-i="0"><b>Close the issue</b></button>`;
-}
-
 function showHelp() {
   openModal(`<h2>Director's handbook</h2><div class="body" style="font-size:13.5px">
-  <p><b>Each turn is one week.</b> Assign heroes to cases on the <b>Bulletin</b> board and leads on the <b>Recruit</b> board, then press <b>End turn</b>. Missions resolve at the end of the turn. Each hero can do one thing per turn.</p>
-  <p><b>Picking cases.</b> There will always be more cases than you can cover. Each case has a threat, a deadline and a reward. Your team wins if its power beats the threat (±25% luck). Ignored cases expire with consequences: lost approval, rising crime, villains growing stronger, or rival orgs gaining influence instead of you.</p>
-  <p><b>Death.</b> Losing a fight, or winning one you were badly outmatched in, can injure or kill heroes. Agents die most easily. Cosmic-tier heroes (1200+ power) can't be killed. A Medical Bay helps.</p>
-  <p><b>Growing.</b> Research the Super Soldier Serum to start the Vanguard program. Build the Beacon Array to find Offshoots. Build the Hangar to go global. Each step opens the next phase of the campaign.</p>
-  <p><b>Money and trust.</b> Your budget depends on Approval (the public) and Oversight (Congress). If Oversight hits 0, the program is shut down. You can keep going as a black-ops group on reduced funding.</p>
-  <p><b>Politics</b> (phase 4+). Rival institutions compete with you for world influence. Ally with them, lobby them at the World Council, smear them, or raid them. Coalition partners lend champions and vote with you, but they make demands, and they'll betray you if you ignore them. Get too far ahead and they'll turn on you.</p>
-  <p><b>Villains</b> come back if you can't hold them. Build Containment, and research Power Suppression Fields for the bigger ones.</p>
-  <p><b>The cosmic war.</b> Later on, beings born of Divine Sweat take the stage. Each has rules: mortal force can't touch the Crying Lady, Faith grows with every victory, and Rage comes when defenders fall. Read the <b>Codex</b> tab as entries unlock. The right hero in the right fight matters more than raw power.</p></div><button class="primary" data-act="close">Got it</button>`);
+  <p><b>Each turn is one week.</b> Assign people to cases on the <b>Bulletin</b> board and leads on the <b>Recruit</b> board, then press <b>End turn</b>.</p>
+  <p><b>Stats.</b> Everyone has Combat, Intel and Stealth. Each case is weighted toward one of them: intelligence work needs Intel and Stealth, villains need Combat. Specialists matter.</p>
+  <p><b>Danger and death.</b> Every case has a danger rating from Low to Lethal. The team picker shows each person's chance of dying (☠). It rises with the danger, and when someone is outmatched. Armor, Medical research and Captains bring it down. Immortal and Prime-tier characters can't die.</p>
+  <p><b>Roster.</b> Click anyone on the Roster tab to equip gear, set a training focus, promote them, or read their file. Field agents take any case; Champions only dangerous ones. Rest people between missions: fatigue over 70 cuts power.</p>
+  <p><b>Research and gear.</b> Research has six branches. Gear projects unlock items you manufacture in Base → Armory and equip per person.</p>
+  <p><b>Organizations.</b> Hostile organizations operate in the shadows, from crime families to galactic threats. Expose them link by link, from investigations up to their leader.</p>
+  <p><b>Money and trust.</b> Your budget depends on Approval (the public) and Oversight (Congress). If Oversight hits 0, you're shut down.</p></div><button class="primary" data-act="close">Got it</button>`);
 }
 
 renderStart();

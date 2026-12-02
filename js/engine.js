@@ -28,7 +28,7 @@ function dateLabel(turn = G.turn) {
 // ---------------- New game ----------------
 function newGame(orgName) {
   G = {
-    v: 3, turn: 1, phase: 1, phaseStart: { 1: 1 },
+    v: 4, turn: 1, phase: 1, phaseStart: { 1: 1 }, armory: {}, nets: {},
     org: { name: orgName || 'The Vanguard Initiative', funds: 45, approval: 55, oversight: 60, influence: 5, intel: 2, rp: 0 },
     fac: { command: 1, training: 0, rnd: 1, medical: 0, beacon: 0, containment: 0, hangar: 0, quarters: 0 },
     building: [], research: { done: [], cur: null, prog: 0 },
@@ -47,16 +47,16 @@ function newGame(orgName) {
   VILLAINS.forEach((v) => (G.villains[v.id] = { status: 'dormant', power: v.power, returnTurn: 0, escapes: 0 }));
 
   // starting roster
-  addHero({ type: 'agent', alias: 'Major Dana Reyes', name: 'Field Commander', power: 30, traits: ['Leader', 'Tactician'], bio: 'Twenty years in special operations. She asked for this job.' });
-  addHero({ type: 'agent', alias: 'Agent Marcus Cole', name: 'Marksman', power: 20, traits: ['Tech'], bio: 'Former FBI hostage rescue. Never misses.' });
-  addHero({ type: 'agent', alias: 'Agent Aisha Okafor', name: 'Negotiator', power: 16, traits: ['Charismatic'], bio: 'Can talk a gunman out of a bank, or a genius into a job.' });
-  addHero({ type: 'agent', alias: 'Agent Tom Brooks', name: 'Breacher', power: 22, traits: [], bio: 'Ex-Marine. First through every door.' });
-  addHero({ type: 'agent', alias: 'Agent Mei Park', name: 'Analyst', power: 14, traits: ['Tactician'], bio: 'Sees the pattern before anyone else.' });
+  addHero({ type: 'agent', spec: 'operator', alias: 'Major Dana Reyes', name: 'Field Commander', power: 30, traits: ['Tactician'], bio: 'Twenty years in special operations. Asked for this job.' });
+  addHero({ type: 'agent', spec: 'marksman', alias: 'Agent Marcus Cole', name: 'Marksman', power: 22, traits: [], bio: 'Former FBI hostage rescue. Never misses.' });
+  addHero({ type: 'agent', spec: 'negotiator', alias: 'Agent Aisha Okafor', name: 'Negotiator', power: 18, traits: [], bio: 'Can talk a gunman out of a bank, or a genius into a job.' });
+  addHero({ type: 'agent', spec: 'breacher', alias: 'Agent Tom Brooks', name: 'Breacher', power: 22, traits: [], bio: 'Ex-Marine. First through every door.' });
+  addHero({ type: 'agent', spec: 'analyst', alias: 'Agent Mei Park', name: 'Analyst', power: 18, traits: [], bio: 'Sees the pattern before anyone else.' });
+  addHero({ type: 'agent', spec: 'infiltrator', alias: 'Agent Ray Novak', name: 'Infiltrator', power: 18, traits: [], bio: 'Gets in, gets out, never gets seen.', path: 'cia' });
 
   for (let i = 0; i < 4; i++) spawnIncident();
   spawnLead('agent');
   G.pending.push({ id: 'intro' });
-  unlock('mortals');
   log(`${G.org.name} is founded. Director, the board is yours.`, 'story');
 }
 
@@ -66,11 +66,64 @@ function addHero(d) {
   G.heroes[id] = {
     id, type: d.type, alias: d.alias, name: d.name || '', power: d.power, traits: d.traits || [], bio: d.bio || '',
     level: d.level || 1, xp: 0, injury: 0, status: 'ok', assign: null, missions: 0, kills: 0, joined: G.turn, origin: d.origin || '',
-    special: d.special || null, fragile: !!d.fragile, relic: null,
+    special: d.special || null, fragile: !!d.fragile, relic: null, powerName: d.powerName || null,
     role: d.role || defaultRole(d.type), rank: null,
+    spec: d.spec || null, stats: null, gear: { armor: null, weapon: null, gadget: null }, fatigue: 0, focus: null, lastMission: G.turn,
     backstory: d.backstory || START_BACKSTORIES[d.alias] || makeBackstory(d.type, d.alias, d.path, d.bio),
   };
-  return G.heroes[id];
+  const h = G.heroes[id];
+  initSpec(h, d);
+  return h;
+}
+
+// Specialty and Combat/Intel/Stealth profile
+const SPEC_BY_PATH = { sof: 'operator', police: 'breacher', engineer: 'hacker', cia: 'infiltrator', secret: 'marksman', legacy: 'analyst', marshal: 'marksman', athlete: 'operator', negotiator: 'negotiator', mercenary: 'operator', firefighter: 'medic' };
+const PATH_BY_SPEC = { operator: 'sof', marksman: 'secret', breacher: 'police', infiltrator: 'cia', analyst: 'legacy', hacker: 'engineer', negotiator: 'negotiator', medic: 'firefighter' };
+function initSpec(h, d) {
+  if (!h.spec) {
+    if (h.type === 'agent') h.spec = SPEC_BY_PATH[d.path] || pick(AGENT_SPECS);
+    else if (h.type === 'soldier') h.spec = pick(SOLDIER_SPECS);
+    else if (h.type === 'construct') h.spec = 'construct';
+    else if (h.type === 'galactic') h.spec = 'prime';
+  }
+  const sp = SPECS[h.spec];
+  h.stats = (d.stats || (sp && sp.stats) || [1, 1, 1]).slice();
+  if (sp && sp.trait && !h.traits.includes(sp.trait)) h.traits.push(sp.trait);
+}
+const specLabel = (h) => (SPECS[h.spec] ? SPECS[h.spec].label : h.type === 'abnormal' ? 'Offshoot' : HERO_TYPES[h.type].label);
+const heroStats = (h) => h.stats || [1, 1, 1];
+
+// ---------------- Gear ----------------
+function gearAllowed(h, slot) {
+  if (h.type === 'galactic') return false;
+  if (h.type === 'construct' && slot === 'armor') return false;
+  return true;
+}
+function gearMult(h) {
+  const m = { pow: 1, com: 1, int: 1, stl: 1, death: 1, inj: 1 };
+  Object.values(h.gear || {}).forEach((gid) => { const g = GEAR[gid]; if (!g) return; ['pow', 'com', 'int', 'stl', 'death', 'inj'].forEach((k) => { if (g[k]) m[k] *= g[k]; }); });
+  return m;
+}
+function buildGear(gid) {
+  const g = GEAR[gid]; if (!g) return 'Unknown item.';
+  if (!has(g.req)) return 'Research it first.';
+  if (G.org.funds < g.cost) return `Need $${g.cost}M.`;
+  G.org.funds -= g.cost; G.armory[gid] = (G.armory[gid] || 0) + 1;
+  return `Manufactured: ${g.name}.`;
+}
+function equipGear(hid, gid) {
+  const h = G.heroes[hid]; const g = GEAR[gid]; if (!h || !g) return 'Unavailable.';
+  if (!gearAllowed(h, g.slot)) return `${h.alias} can't use that.`;
+  if (!(G.armory[gid] > 0)) return 'None in the armory. Manufacture one first.';
+  unequipGear(hid, g.slot);
+  G.armory[gid]--; h.gear[g.slot] = gid;
+  return `${h.alias} equipped ${g.name}.`;
+}
+function unequipGear(hid, slot) {
+  const h = G.heroes[hid]; const gid = h && h.gear && h.gear[slot];
+  if (!gid) return '';
+  G.armory[gid] = (G.armory[gid] || 0) + 1; h.gear[slot] = null;
+  return `${GEAR[gid].name} returned to the armory.`;
 }
 
 const heroes = () => Object.values(G.heroes).filter((h) => h.status === 'ok');
@@ -79,10 +132,10 @@ const rosterCap = () => ROSTER_CAP[G.fac.quarters];
 
 function typeMult(type) {
   let m = 1;
-  if (type === 'agent') m *= (has('tactics') ? 1.15 : 1) * (has('exo') ? 1.4 : 1) * (has('exo2') ? 2 : 1);
+  if (type === 'agent') m *= has('tactics') ? 1.15 : 1;
   if (type === 'construct') m *= has('exo2') ? 2 : 1;
   if (type === 'soldier') m *= (has('serum2') ? 1.8 : 1) * (has('serum3') ? 2 : 1) * (has('exo') ? 1.15 : 1);
-  if (type === 'abnormal') m *= has('gene') ? 1.3 : 1;
+  if (type === 'abnormal') m *= (has('gene') ? 1.3 : 1) * (has('amplifiers') ? 1.2 : 1);
   m *= (has('vashtitech') ? 1.25 : 1) * (has('ascension') ? 1.6 : 1);
   return m;
 }
@@ -90,12 +143,22 @@ function heroPower(h) {
   let p = h.power * typeMult(h.type) * (1 + 0.08 * (h.level - 1));
   if (h.traits.includes('Tech')) p *= 1.1;
   if (h.injury > 0) p *= 0.5;
+  if ((h.fatigue || 0) > 70) p *= 0.8;
+  p *= gearMult(h).pow;
   if (G.flags.ladyNear && h.type !== 'galactic') p *= 0.85; // the Crying Lady slows everyone's perception of time
   return Math.round(p);
 }
+// Effective power on a case: power x the case's stat weighting
+function statPower(h, kind) {
+  const w = KIND_STATS[kind] || KIND_STATS.crime, st = heroStats(h), gm = gearMult(h);
+  const trade = h.type === 'agent' && has('tradecraft') ? 1.15 : 1;
+  const eff = w[0] * st[0] * gm.com + w[1] * st[1] * gm.int * trade + w[2] * st[2] * gm.stl * trade;
+  return Math.round(heroPower(h) * eff);
+}
+function statValues(h) { const p = heroPower(h), st = heroStats(h), gm = gearMult(h), tr = h.type === 'agent' && has('tradecraft') ? 1.15 : 1; return [Math.round(p * st[0] * gm.com), Math.round(p * st[1] * gm.int * tr), Math.round(p * st[2] * gm.stl * tr)]; }
 function tierOf(p) { let t = 0; TIERS.forEach((x, i) => { if (p >= x.min) t = i; }); return t; }
 const tierName = (p) => TIERS[tierOf(p)].name;
-function canDie(h) { if (h.fragile) return true; return tierOf(heroPower(h) / (h.injury ? 0.5 : 1)) < 4; }
+function canDie(h) { if (h.traits.includes('Immortal')) return false; if (h.fragile) return true; return tierOf(heroPower(h) / (h.injury ? 0.5 : 1)) < 4; }
 // ---------------- Roles & ranks ----------------
 // Field agents take any case. Champions (real superpowered heroes) only take dangerous ones.
 // One Director runs operations from HQ; Captains lead teams in the field.
@@ -131,7 +194,7 @@ function promote(hid, rank) {
 }
 
 const findSpecial = (sp) => heroes().find((h) => h.special === sp);
-function unlock(...ids) { G.codex = G.codex || []; ids.forEach((id) => { if (!G.codex.includes(id)) { G.codex.push(id); if (G.turn > 1 && CODEX[id]) log(`📜 Codex entry unlocked: ${CODEX[id].title}.`, 'story'); } }); }
+function unlock(...ids) { G.codex = G.codex || []; ids.forEach((id) => { if (!G.codex.includes(id)) G.codex.push(id); }); }
 
 // ---------------- Reach ----------------
 function canReach(h, map, region) {
@@ -156,14 +219,18 @@ function teamPower(team, inc) {
   let mult = 1;
   if (team.some((h) => h.traits.includes('Leader'))) mult += 0.1;
   if (team.some((h) => h.rank === 'captain')) mult += 0.15;
-  if (team.some((h) => h.traits.includes('Tactician'))) mult += inc.kind === 'crime' ? 0.18 : 0.08;
+  if (team.some((h) => h.traits.includes('Tactician'))) mult += inc.kind === 'crime' || inc.kind === 'intel' ? 0.18 : 0.08;
+  if (inc.kind === 'intel' && has('sigint')) mult += 0.2;
+  if (inc.map === 'world' && has('surveillance')) mult += 0.15;
   if (team.some((h) => h.traits.includes('Speedster'))) mult += 0.05;
   const th = effThreat(inc);
   let sum = 0;
   const vid = inc.villain;
   team.forEach((h) => {
-    let p = heroPower(h);
+    let p = statPower(h, inc.kind);
     if (h.traits.includes('Blaster') && th > 500) p *= 1.2;
+    if (h.traits.includes('Ghost') && inc.kind === 'intel') p *= 1.2;
+    if (h.traits.includes('Marksman') && inc.kind === 'villain') p *= 1.15;
     if (vid === 'cryinglady') { if (['agent', 'soldier', 'construct'].includes(h.type)) p = 0; else if (h.type === 'abnormal') p *= 0.5; } // immune to physical force
     sum += p;
   });
@@ -218,7 +285,7 @@ function spawnIncident(forceMap) {
   const crimeBoost = t.map === 'us' ? 1 + (G.us[region].crime - 40) / 200 : 1;
   const inc = {
     id: nid('i'), kind: t.k, map: t.map, region, title: fmt(t.f, t.map, region),
-    threat: Math.round(rint(t.t[0], t.t[1]) * crimeBoost), deadline: rint(t.d[0], t.d[1]) + (t.k === 'crime' && has('forensics') ? 1 : 0) + (t.map === 'world' && G.fac.hangar >= 2 ? 1 : 0),
+    threat: Math.round(rint(t.t[0], t.t[1]) * crimeBoost), deadline: rint(t.d[0], t.d[1]) + (t.k === 'crime' && has('forensics') ? 1 : 0) + (has('predictive') ? 1 : 0) + (t.map === 'world' && G.fac.hangar >= 2 ? 1 : 0),
     lead: !!t.lead, reality: !!t.reality, spawned: G.turn,
   };
   G.incidents.push(inc);
@@ -252,19 +319,20 @@ function spawnLead(kind, opts = {}) {
     const roles = [['Ex-special forces operator', 'Tactician', 28, 'sof'], ['Disgraced detective with a talent for tracking', 'Tactician', 22, 'police'], ['Combat engineer leaving the Army', 'Tech', 24, 'engineer'], ['Retired CIA case officer', 'Tactician', 22, 'cia'], ['Former Secret Service agent from the President\'s detail', 'Tank', 24, 'secret'], ['Legacy recruit from an intelligence family', 'Tactician', 20, 'legacy'], ['Veteran U.S. Marshal', 'Tactician', 24, 'marshal'], ['Olympic decathlete turned bodyguard', 'Speedster', 26], ['Hostage negotiator burned out on politics', 'Charismatic', 18]];
     const r = pick(roles);
     region = region || pickRegion('us');
-    cand = { type: 'agent', alias: `Agent ${fn} ${ln}`, name: r[0].split(' ').slice(0, 2).join(' '), power: rint(r[2] - 4, r[2] + 6) * (G.phase >= 3 ? 1.5 : 1), traits: [r[1]], path: r[3] || (r[1] === 'Speedster' ? 'athlete' : 'negotiator'), bio: `${r[0]}, recently seen in ${cityOf('us', region)}.` };
+    const path = r[3] || (r[1] === 'Speedster' ? 'athlete' : 'negotiator');
+    cand = { type: 'agent', spec: SPEC_BY_PATH[path], alias: `Agent ${fn} ${ln}`, name: SPECS[SPEC_BY_PATH[path]].label, power: rint(r[2] - 4, r[2] + 6) * (G.phase >= 3 ? 1.5 : 1), traits: [r[1]], path: r[3] || (r[1] === 'Speedster' ? 'athlete' : 'negotiator'), bio: `${r[0]}, recently seen in ${cityOf('us', region)}.` };
     title = `${r[0]} looking for work in ${cityOf('us', region)}`;
     diff = 0.05;
   } else if (kind === 'abnormal') {
     if (!opts.map) map = G.phase >= 4 && rnd() < 0.55 ? 'world' : 'us';
     region = region || pickRegion(map);
-    const p = pick(ABNORMAL_POWERS);
+    const p = wpick(ABNORMAL_POWERS, (x) => (x.rare ? 0.25 : 1));
     const base = { 3: [80, 180], 4: [140, 320], 5: [220, 480], 6: [350, 750], 7: [500, 1100] }[Math.max(3, G.phase)];
     const power = Math.round(rint(base[0], base[1]) * (1 + 0.15 * (G.fac.beacon - 1)));
     unstable = rnd() < 0.3;
     const traits = [p.trait]; if (unstable) traits.push('Unstable');
     const age = pick(['teenager', 'college student', 'nurse', 'mechanic', 'street kid', 'schoolteacher', 'farmhand', 'retired boxer', 'priest', 'barista']);
-    cand = { type: 'abnormal', alias: pick(p.names), name: `${pick(NAMES.first)} ${pick(NAMES.last)}`, power, traits, bio: `A ${age} with ${p.power}.${unstable ? ' Their control is slipping.' : ''}` };
+    cand = { type: 'abnormal', alias: pick(p.names), name: `${pick(NAMES.first)} ${pick(NAMES.last)}`, power, traits, stats: p.stats, powerName: p.power, bio: `A ${age} with ${p.power}.${unstable ? ' Their control is slipping.' : ''}` };
     title = `Beacon hit: a ${age} with ${p.power} in ${cityOf(map, region)}`;
     diff = rfloat(0.05, 0.3) + (power > 300 ? 0.1 : 0);
     intel = power > 300 ? 3 : 2;
@@ -359,8 +427,8 @@ function hireAgent() {
   const cost = G.phase >= 3 ? 4 : 3;
   if (G.org.funds < cost) return `Need $${cost}M.`;
   G.org.funds -= cost;
-  const t = rnd() < 0.3 ? [pick(['Tech', 'Tactician', 'Speedster'])] : [];
-  const h = addHero({ type: 'agent', alias: `Agent ${pick(NAMES.first)} ${pick(NAMES.last)}`, name: 'Field agent', power: rint(14, 24), traits: t, bio: 'Hired off the federal academy shortlist.' });
+  const spec = pick(AGENT_SPECS);
+  const h = addHero({ type: 'agent', spec, path: PATH_BY_SPEC[spec], alias: `Agent ${pick(NAMES.first)} ${pick(NAMES.last)}`, name: SPECS[spec].label, power: rint(14, 24), traits: [], bio: 'Hired off the federal academy shortlist.' });
   return `${h.alias} joins the team.`;
 }
 function soldierCost() { return has('serum3') ? 30 : has('serum2') ? 20 : 12; }
@@ -422,7 +490,7 @@ function endTurn() {
   soldierProgram();
   economy();
   villainTick();
-  trailTick();
+  networkTick();
   orgsTick();
   councilTick();
   boardTick();
@@ -447,14 +515,13 @@ function resolveIncidents() {
     const before = team.map((h) => ({ id: h.id, alias: h.alias, inj: h.injury }));
     const lines = casualties(team, inc, tp, th, outcome);
     const results = before.map((b) => ({ id: b.id, alias: b.alias, died: G.heroes[b.id].status === 'dead', injured: G.heroes[b.id].injury > b.inj }));
-    const comic = team.length && inc.villain && typeof COMIC_VILLAINS !== 'undefined' && COMIC_VILLAINS[inc.villain];
     allies.forEach((oid) => { G.orgs[oid].champCd = 4; });
+    team.forEach((h) => { h.fatigue = clamp((h.fatigue || 0) + (isDangerous(inc) ? 30 : 20), 0, 100); });
     team.forEach((h) => { h.missions++; if (h.status === 'ok') gainXp(h, Math.round(clamp(15 + th / Math.max(1, team.length) / 10, 15, 90) * (outcome === 'win' ? 1 : 0.5))); });
     if (results.some((r) => r.died)) griefCheck(team.filter((h) => h.status === 'ok'));
     if (outcome === 'win') {
       rogueMissionWin(team);
-      const extra = incidentSuccess(inc, team, names, lines, tp);
-      if (comic) G.pending.push({ id: 'comic', comic: buildComic(inc, team, results, outcome, tp, th, extra && extra.trim()) });
+      incidentSuccess(inc, team, names, lines, tp);
     } else if (outcome === 'partial') {
       inc.threat = Math.round(inc.threat * 0.6);
       log(`◐ ${inc.title}: ${names} held the line but couldn't finish it [${tp} vs ${th}]. Threat reduced to ${effThreat(inc)}. ${lines.join(' ')}`, 'warn');
@@ -462,36 +529,72 @@ function resolveIncidents() {
       G.org.approval = clamp(G.org.approval - 1, 0, 100);
       log(`✖ ${inc.title}: ${names} were beaten back [${tp} vs ${th}]. ${lines.join(' ')}`, 'bad');
     }
-    if (comic && outcome !== 'win') G.pending.push({ id: 'comic', comic: buildComic(inc, team, results, outcome, tp, th) });
     inc.allies = [];
   }
+}
+
+// Danger rating 0-4 (Low..Lethal) from the threat level and the kind of case
+function dangerLevel(inc) {
+  const th = effThreat(inc);
+  let d = th < 50 ? 0 : th < 150 ? 1 : th < 400 ? 2 : th < 1500 ? 3 : 4;
+  if (['villain', 'cosmic'].includes(inc.kind)) d += 1;
+  if (['disaster', 'salvage', 'intel'].includes(inc.kind)) d -= 1;
+  return clamp(d, 0, 4);
+}
+function deathMods(h, team, inc) {
+  let m = 1;
+  m *= [1, 0.8, 0.65, 0.5][G.fac.medical];
+  if (has('trauma')) m *= 0.85;
+  if (has('cellular')) m *= 0.7;
+  if (h.type === 'soldier' && has('regen')) m *= 0.75;
+  if (h.traits.includes('Tank')) m *= 0.5;
+  if (h.traits.includes('Phaser')) m *= 0.15;
+  if (team.some((x) => x.rank === 'captain')) m *= 0.75;
+  if (roleOf(h) === 'field' && h.type === 'agent' && isDangerous(inc)) m *= 1.4;
+  m *= gearMult(h).death;
+  return m;
+}
+// Chance this hero dies on this case, given the team you're sending
+function deathRisk(h, inc, team) {
+  if (!canDie(h)) return 0;
+  team = team && team.length ? team : [h];
+  const th = effThreat(inc), tp = teamPower(team, inc);
+  const personal = clamp(th / team.length / Math.max(1, statPower(h, inc.kind)), 0.3, 3);
+  const p = successChance(tp, th);
+  let r = DANGER[dangerLevel(inc)].death * personal * deathMods(h, team, inc) * (p * 0.25 + (1 - p) * 0.9);
+  if (h.fragile) r = Math.max(r, 0.12);
+  return clamp(r, 0, 0.95);
 }
 
 function casualties(team, inc, tp, th, outcome) {
   const lines = [];
   const healer = team.some((h) => h.traits.includes('Healer'));
   const speed = team.some((h) => h.traits.includes('Speedster'));
-  const medMod = [1, 0.8, 0.65, 0.5][G.fac.medical];
-  const nonLethal = inc.kind === 'disaster' || inc.kind === 'salvage';
+  const dl = dangerLevel(inc);
   team.forEach((h) => {
-    const hp = heroPower(h);
-    const personal = clamp(th / team.length / Math.max(1, hp), 0.3, 3);
-    let injP = outcome === 'win' ? 0.06 * personal : outcome === 'partial' ? 0.35 : 0.55;
+    const personal = clamp(th / team.length / Math.max(1, statPower(h, inc.kind)), 0.3, 3);
+    let injP = (outcome === 'win' ? 0.06 * personal : outcome === 'partial' ? 0.35 : 0.55) * (0.6 + dl * 0.2);
     let deathP = 0;
-    if (canDie(h) && !nonLethal) {
-      deathP = HERO_TYPES[h.type].death * personal * medMod * (outcome === 'win' ? 0.06 : outcome === 'partial' ? 0.2 : 0.4);
-      if (h.traits.includes('Tank')) deathP *= 0.5;
-      if (roleOf(h) === 'field' && h.type === 'agent' && isDangerous(inc)) deathP *= 1.4;
-      if (h.traits.includes('Phaser')) deathP *= 0.1;
-      if (h.fragile) deathP = Math.max(deathP, 0.25 * personal * medMod * (outcome === 'win' ? 0.2 : 1));
+    if (!h.traits.includes('Immortal') && canDie(h)) {
+      deathP = DANGER[dl].death * personal * deathMods(h, team, inc) * (outcome === 'win' ? 0.25 : outcome === 'partial' ? 0.6 : 1);
+      if (h.fragile) deathP = Math.max(deathP, 0.25 * personal * (outcome === 'win' ? 0.2 : 1));
     }
     if (healer) injP *= 0.5;
-    if (team.some((x) => x.rank === 'captain')) { injP *= 0.75; deathP *= 0.75; }
+    if (team.some((x) => x.rank === 'captain')) injP *= 0.75;
     if (speed) injP *= 0.75;
     if (h.traits.includes('Tank')) injP *= 0.5;
-    if (rnd() < deathP) { killHero(h, inc); lines.push(`💀 ${h.alias} was killed.`); return; }
-    if (rnd() < injP) { h.injury = Math.max(h.injury, outcome === 'win' ? 1 : rint(2, 4)); h.assign = null; lines.push(`🩸 ${h.alias} injured (${h.injury}).`); }
-    if (h.traits.includes('Unstable') && rnd() < 0.08) { G.org.approval = clamp(G.org.approval - 3, 0, 100); lines.push(`⚡ ${h.alias} lost control and leveled a city block.`); }
+    if ((h.fatigue || 0) > 70) injP *= 1.4;
+    injP *= gearMult(h).inj;
+    // A would-be fatal blow on someone who can't die
+    if (h.traits.includes('Immortal') && outcome === 'loss' && rnd() < DANGER[dl].death * personal) {
+      h.injury = Math.max(h.injury, rint(4, 6)); h.assign = null; lines.push(`☠ ${h.alias} took a fatal blow, and got back up. Out for ${h.injury} turns.`); return;
+    }
+    if (rnd() < deathP) {
+      if (has('cryo') && rnd() < 0.4) { h.injury = Math.max(h.injury, 7); h.assign = null; lines.push(`❄ ${h.alias} flatlined, and was saved by a cryo-stasis pod. Out for 7 turns.`); return; }
+      killHero(h, inc); lines.push(`💀 ${h.alias} was killed.`); return;
+    }
+    if (rnd() < injP) { h.injury = Math.max(h.injury, outcome === 'win' ? 1 : rint(2, 4) + (dl >= 3 ? 1 : 0)); h.assign = null; lines.push(`🩸 ${h.alias} injured (${h.injury}).`); }
+    if (h.traits.includes('Unstable') && !has('stabilize') && rnd() < 0.08) { G.org.approval = clamp(G.org.approval - 3, 0, 100); lines.push(`⚡ ${h.alias} lost control and leveled a city block.`); }
   });
   return lines;
 }
@@ -523,11 +626,13 @@ function incidentSuccess(inc, team, names, lines, tp) {
   if (inc.map === 'us') G.us[inc.region].crime = clamp(G.us[inc.region].crime - 12, 0, 100);
   if (inc.map === 'world') addInf(inc.region, 'player', inc.kind === 'disaster' ? 10 : 7);
   let extra = '';
-  if (inc.kind === 'salvage') { G.org.rp += 80; extra = ' +80 research.' + awardRelic(); unlock('guardians'); }
+  if (inc.kind === 'salvage') { G.org.rp += 80; extra = ' +80 research.' + awardRelic(); }
+  if (inc.kind === 'intel') { const gi = 1 + (th > 100 ? 1 : 0); G.org.intel += gi; extra += ` +${gi} intel.`; }
   if (inc.lead) { const l = spawnLead('abnormal', { map: inc.map, region: inc.region, deadline: 3 }); if (l) { l.diff = Math.max(0, l.diff - 0.15); l.investigated = true; extra = ` The Offshoot is calm now, and might join you (see Recruitment).`; } }
-  if (inc.seal) { extra = ' The seal is broken.'; G.pending.push({ id: 'viking' }); unlock('guardians'); }
+  if (inc.seal) { extra = ' The seal is broken. Stormbringer, the First Viking, is free (see Recruit).'; spawnLead('special', { map: 'space', region: 'sealed', title: 'Stormbringer, the First Viking, stands outside his broken prison', cand: { type: 'galactic', special: 'viking', alias: 'Stormbringer', name: 'The First Viking', power: 4500, traits: ['Tank', 'Blaster', 'Immortal'], bio: 'The only survivor of the Four Guardians. Strength, conquest, unbreakable will.' }, diff: 0.25, intel: 3, deadline: 6, investigated: true }); }
   if (inc.kind === 'villain' && inc.villain) extra = ' ' + villainDefeated(inc.villain);
-  if (inc.trail) extra += trailAdvance(inc);
+  if (inc.net) extra += netAdvance(inc);
+  if (inc.racket && G.nets[inc.racket]) G.nets[inc.racket].heat = 0;
   if (inc.kind === 'rival' && inc.org) { const o = G.orgs[inc.org]; o.power = Math.round(o.power * 0.88); extra = ` ${orgDef(inc.org).name} lost ground.`; }
   if (inc.kind === 'raid' && inc.org) {
     const o = G.orgs[inc.org]; o.power = Math.round(o.power * 0.65); G.org.rp += 50; addInf(orgDef(inc.org).home, inc.org, -12); addInf(orgDef(inc.org).home, 'player', 8);
@@ -543,21 +648,10 @@ function incidentSuccess(inc, team, names, lines, tp) {
 function villainDefeated(vid) {
   const v = villainDef(vid), st = G.villains[vid];
   if (vid === 'cataclysm') { G.flags.devourerDown = true; return 'GRIEF IS LAID TO REST, AND RAGE SINKS BACK INTO DORMANCY.'; }
-  if (vid === 'cryinglady') {
-    st.status = 'fled'; st.returnTurn = G.turn + rint(12, 16); st.power = Math.round(st.power * 1.1); st.escapes++;
-    G.flags.ladyImprisoned = (G.flags.ladyImprisoned || 0) + 1; G.org.approval = clamp(G.org.approval + 6, 0, 100);
-    return 'The Crying Lady is driven back into the Weeping Prison. It will not hold her forever: even the prison feels for her.';
-  }
-  if (vid === 'faith') {
-    const F = G.faith; F.defeats++; F.mult = 1; F.base = Math.round(F.base * 0.75);
-    if (F.defeats >= 3) { st.status = 'defeated'; G.flags.faithFallen = true; G.pending.push({ id: 'fallOfFaith' }); unlock('grief'); return 'FAITH FALLS. Stripped of belief, he is sealed inside his own mind.'; }
-    st.status = 'fled'; st.returnTurn = G.turn + rint(3, 5); st.power = F.base;
-    return `Faith loses. His victory multipliers are stripped away and his belief reserve collapses (power now ${F.base}). He will be back: ${3 - F.defeats} more defeat${3 - F.defeats > 1 ? 's' : ''} to break him.`;
-  }
   const tier = tierOf(st.power);
   const cap = CONTAIN_CAP[G.fac.containment];
   const canHold = tier <= 1 || (has('suppress') && tier <= 3) || (has('anchor') && tier <= 4);
-  if (tier >= 4) { st.status = 'defeated'; G.org.approval = clamp(G.org.approval + 5, 0, 100); return `${v.alias} has been destroyed for good.`; }
+  if (tier >= 4 || NETWORKS.some((n) => n.boss === vid)) { st.status = 'defeated'; G.org.approval = clamp(G.org.approval + 5, 0, 100); return `${v.alias} has been destroyed for good.`; }
   if (G.prisoners.length < cap && canHold) {
     st.status = 'captured'; G.prisoners.push({ vid, since: G.turn }); G.stats.captured++;
     return `${v.alias} is in Containment.`;
@@ -568,11 +662,12 @@ function villainDefeated(vid) {
 
 function incidentExpired(inc) {
   G.stats.failed++;
-  if (inc.trail) { log(trailCold(inc), 'bad'); return; }
+  if (inc.net) { log(netCold(inc), 'bad'); return; }
   const th = effThreat(inc);
   const sev = th > 300 * G.phase ? 2 : 1;
   let msg = `⌛ Nobody answered: ${inc.title}.`;
   switch (inc.kind) {
+    case 'intel': G.org.approval -= 1; G.org.oversight -= 1; msg += ' The trail went cold.'; break;
     case 'crime': case 'abnormal':
       G.org.approval -= 2 * sev;
       if (inc.map === 'us') G.us[inc.region].crime = clamp(G.us[inc.region].crime + 10, 0, 100);
@@ -582,20 +677,6 @@ function incidentExpired(inc) {
     case 'villain': {
       if (!inc.villain) { G.org.approval -= 3; msg += ' The Church of the Unknown got what it came for.'; break; }
       const st = G.villains[inc.villain];
-      if (inc.villain === 'faith') {
-        G.faith.mult = Math.min(3, Math.round(G.faith.mult * 1.5 * 100) / 100); G.faith.wins++;
-        st.status = 'fled'; st.returnTurn = G.turn + rint(2, 3); st.power = Math.round(G.faith.base * G.faith.mult);
-        G.org.approval -= 4; G.org.oversight -= 2; Object.keys(G.world).forEach((r) => addInf(r, 'player', -2));
-        log(`👑 Faith wins unopposed. Victory multiplies him: power now ${st.power}.`, 'bad');
-        break;
-      }
-      if (inc.villain === 'cryinglady') {
-        st.status = 'fled'; st.returnTurn = G.turn + rint(3, 5);
-        G.org.approval -= 8; G.org.oversight -= 4; Object.keys(G.world).forEach((r) => addInf(r, 'player', -3));
-        heroes().forEach((h) => { if (h.type !== 'galactic' && rnd() < 0.15) { h.injury = Math.max(h.injury, 2); } });
-        msg = '😢 The Crying Lady passed over Earth unopposed. Grief swept the planet: crops withered, cities went silent, and some of your people could not get out of bed.';
-        break;
-      }
       if (st) { st.status = 'fled'; st.returnTurn = G.turn + rint(2, 4); st.power = Math.round(st.power * 1.1); }
       G.org.approval -= 4; G.org.oversight -= 2;
       if (inc.map === 'us') G.us[inc.region].crime = clamp(G.us[inc.region].crime + 15, 0, 100);
@@ -644,7 +725,7 @@ function resolveLeads() {
       log(`🤝 ${h.alias} (${HERO_TYPES[h.type].label}, ${tierName(heroPower(h))}) joined ${G.org.name}!`, 'good');
       G.leads = G.leads.filter((l) => l !== lead);
       if (h.type === 'abnormal' && !G.flags.firstAbnormal) { G.flags.firstAbnormal = true; }
-      if (h.type === 'galactic' && !G.flags.firstGalactic) { G.flags.firstGalactic = true; G.pending.push({ id: 'firstGalactic', name: h.alias }); }
+      
     } else {
       lead.diff += 0.1;
       log(`✋ ${lead.cand.alias} turned you down (${Math.round(ch * 100)}% chance). You can try again before the lead goes cold.`, 'warn');
@@ -653,8 +734,15 @@ function resolveLeads() {
 }
 
 function training() {
-  const xp = [0, 30, 50, 80][G.fac.training];
-  heroes().forEach((h) => { if (h.assign && h.assign.kind === 'train') gainXp(h, xp); });
+  const xp = Math.round([0, 30, 50, 80][G.fac.training] * (has('neural') ? 1.5 : 1));
+  heroes().forEach((h) => {
+    if (h.assign && h.assign.kind === 'train') {
+      gainXp(h, xp);
+      h.fatigue = clamp((h.fatigue || 0) - 10, 0, 100);
+      if (h.focus != null) { const st = heroStats(h); st[h.focus] = Math.min(2.2, Math.round((st[h.focus] + 0.03) * 100) / 100); }
+    } else if (!h.assign) h.fatigue = clamp((h.fatigue || 0) - 30, 0, 100);
+    else if (h.assign.kind === 'lead') h.fatigue = clamp((h.fatigue || 0) + 5, 0, 100);
+  });
 }
 
 function construction() {
@@ -700,7 +788,7 @@ function soldierProgram() {
       log(`⚠ A Vanguard volunteer went berserk and escaped. Meet ${alias}.`, 'bad');
     } else {
       const code = pick(NAMES.soldier.filter((n) => !Object.values(G.heroes).some((h) => h.alias === n))) || 'Vanguard-' + G.nextId;
-      const h = addHero({ type: 'soldier', alias: code, name: `${pick(['Sgt.', 'Lt.', 'Cpl.', 'Capt.'])} ${pick(NAMES.first)} ${pick(NAMES.last)}`, power: Math.round(rint(55, 75) * (G.fac.training >= 3 ? 1.2 : 1)), traits: rnd() < 0.4 ? [pick(['Tank', 'Leader', 'Speedster', 'Tactician'])] : [], bio: 'A volunteer who survived the Vanguard process.' });
+      const h = addHero({ type: 'soldier', alias: code, name: `${pick(['Sgt.', 'Lt.', 'Cpl.', 'Capt.'])} ${pick(NAMES.first)} ${pick(NAMES.last)}`, power: Math.round(rint(55, 75) * (G.fac.training >= 3 ? 1.2 : 1)), traits: [], bio: 'A volunteer who survived the Vanguard process.' });
       log(`🛡 Super soldier ${h.alias} has graduated from the Vanguard program.`, 'good');
     }
   });
@@ -720,7 +808,7 @@ function income() {
   if (G.flags.dark) funds *= 0.6;
   const upkeep = heroes().reduce((s, h) => s + HERO_TYPES[h.type].upkeep, 0) + Object.values(G.fac).reduce((s, l) => s + l, 0) * 0.6 + G.offices.length * 0.5;
   const influence = 1 + (director() ? 3 : 0) + [0, 0, 2, 4][G.fac.command] + Math.floor(o.approval / 25) + coalition().length + G.offices.length * 0.5;
-  const intel = 1 + (has('forensics') ? 1 : 0) + G.fac.beacon * 2 + (has('counterintel') ? 2 : 0);
+  const intel = 1 + (has('forensics') ? 1 : 0) + G.fac.beacon * 2 + (has('counterintel') ? 2 : 0) + (has('sigint') ? 2 : 0) + (has('deepcover') ? 2 : 0) + (has('surveillance') ? 4 : 0);
   return { funds: Math.round(funds), upkeep: Math.round(upkeep), net: Math.round(funds - upkeep), influence: Math.round(influence), intel, rp: rpIncome() };
 }
 
@@ -737,7 +825,7 @@ function economy() {
   o.approval += Math.sign(50 - o.approval) * (rnd() < 0.3 ? 1 : 0) - (o.approval > 70 ? 1 : 0);
   o.approval = clamp(o.approval, 0, 100); o.oversight = clamp(o.oversight, 0, 100);
   // healing
-  heroes().forEach((h) => { if (h.injury > 0) h.injury = Math.max(0, h.injury - 1 - (G.fac.medical >= 1 ? 1 : 0)); });
+  heroes().forEach((h) => { if (h.injury > 0) h.injury = Math.max(0, h.injury - 1 - (G.fac.medical >= 1 ? 1 : 0) - (has('cellular') ? 1 : 0) - (h.type === 'soldier' && has('regen') ? 1 : 0)); });
   // US crime creeps up
   Object.values(G.us).forEach((r) => (r.crime = clamp(r.crime + (rnd() < 0.5 ? 1 : 0), 0, 100)));
   // offices
@@ -1045,7 +1133,7 @@ function proposeResolution(type, arg) {
 
 // ---------------- Campaign ----------------
 function onResearch(id) {
-  if (id === 'serum1') G.pending.push({ id: 'vanguard' });
+  if (id === 'serum1' && !G.flags.bulwark) { G.flags.bulwark = true; addHero({ type: 'soldier', spec: 'commando', alias: 'Bulwark', name: 'Maj. Jack Halloran', power: 70, traits: ['Tank'], bio: 'The first super soldier. Still the best.' }); log('🛡 Project Vanguard succeeds: Bulwark, the first super soldier, joins the roster.', 'good'); }
   if (id === 'orbital' && G.phase >= 4) G.flags.orbitalReady = true;
   if (id === 'pacifier') { addHero({ type: 'construct', special: 'pacifier', alias: 'The Pacifier', name: "Faith's counterweight, rebuilt", power: 1500, traits: ['Tank', 'Tactician'], bio: 'Nobody knows whether the original was a being, a weapon or a force. Yours is all three. It exists to stop Rage from reaching his peak.' }); unlock('pacifier'); }
   if (id === 'xeno') unlock('sweat', 'prime');
@@ -1054,61 +1142,38 @@ function onResearch(id) {
 function setPhase(p) {
   if (G.phase >= p) return;
   G.phase = p; G.phaseStart[p] = G.turn;
-  log(`📖 PHASE ${p}: ${PHASES[p].name}. ${PHASES[p].blurb}`, 'story');
+  log(`🔓 CLEARANCE LEVEL ${p}: ${PHASES[p].name}. ${PHASES[p].blurb}`, 'story');
+  G.pending.push({ id: 'phase', p });
 }
 
 function phaseChecks() {
   G.flags.ladyNear = G.incidents.some((i) => i.villain === 'cryinglady');
   if (G.phase === 1 && has('serum1')) setPhase(2);
-  if (G.phase === 2 && G.fac.beacon >= 1 && !G.flags.abnormalsEvent) {
-    G.flags.abnormalsEvent = true; G.pending.push({ id: 'abnormals' }); setPhase(3); unlock('sweat', 'corrupted', 'prime');
-    spawnLead('special', { map: 'us', region: 'southeast', title: 'The fastest man alive keeps showing up before 911 calls finish ringing', cand: { type: 'abnormal', alias: 'Vroom', name: 'Earth-born speedster', power: 230, traits: ['Speedster', 'Leader'], bio: 'His whole identity is speed and momentum: rushing in before anyone else. Never takes his headphones off.', special: 'vroom' }, diff: 0, intel: 1, deadline: 8, investigated: true });
+  if (G.phase === 2 && G.fac.beacon >= 1) {
+    setPhase(3);
+    spawnLead('special', { map: 'us', region: 'southeast', title: 'The fastest man alive keeps showing up before 911 calls finish ringing', cand: { type: 'abnormal', alias: 'Vroom', name: 'Earth-born speedster', power: 230, traits: ['Speedster', 'Leader'], stats: [1.15, 0.9, 1.3], bio: 'His whole identity is speed and momentum: rushing in before anyone else. Never takes his headphones off.', special: 'vroom' }, diff: 0, intel: 1, deadline: 8, investigated: true });
   }
-  if (G.phase === 3 && G.fac.hangar >= 1 && !G.flags.lagos) { G.flags.lagos = true; G.pending.push({ id: 'lagos' }); goGlobal(); }
+  if (G.phase === 3 && G.fac.hangar >= 1) goGlobal();
   if (G.phase === 4 && G.turn - G.phaseStart[4] === 3 && !G.flags.veyron) {
-    G.flags.veyron = true; unlock('veyron');
-    spawnLead('special', { map: 'world', region: 'eeurope', title: 'Shepherds in the Greek hills report a giant, half man and half horse, standing guard over their villages', cand: { type: 'abnormal', alias: 'Veyron', name: 'The Centaur', power: 520, traits: ['Leader', 'Tank'], bio: 'A centaur warrior with a spear and a weathered cloak. He watches the sky and says little.', special: 'veyron' }, diff: 0.15, intel: 2, deadline: 8, investigated: true });
+    G.flags.veyron = true;
+    spawnLead('special', { map: 'world', region: 'eeurope', title: 'Shepherds in the Greek hills report a giant, half man and half horse, standing guard over their villages', cand: { type: 'abnormal', alias: 'Veyron', name: 'The Centaur', power: 520, traits: ['Leader', 'Tank'], stats: [1.35, 0.9, 0.8], bio: 'A centaur warrior with a spear and a weathered cloak. He watches the sky and says little.', special: 'veyron' }, diff: 0.15, intel: 2, deadline: 8, investigated: true });
   }
   if (G.phase === 4 && G.turn - G.phaseStart[4] === 6 && !G.flags.helix) { G.flags.helix = true; G.pending.push({ id: 'helix' }); }
   if (G.phase === 4 && (share('player') >= 22 || G.turn - G.phaseStart[4] >= 16)) { setPhase(5); G.pending.push({ id: 'wardens' }); }
-  if (G.phase === 5 && G.turn - G.phaseStart[5] === 5 && !G.flags.lie) { G.flags.lie = true; G.pending.push({ id: 'lie' }); unlock('unknown', 'god', 'faith'); }
-  if (G.phase === 5 && !G.flags.lady && ((has('orbital') && G.fac.hangar >= 3) || G.turn - G.phaseStart[5] >= 22)) startLadyArc();
+  if (G.phase === 5 && ((has('orbital') && G.fac.hangar >= 3) || G.turn - G.phaseStart[5] >= 22)) setPhase(6);
   if (G.phase === 6) {
     const t = G.turn - G.phaseStart[6];
     if (t === 2) spawnLead('galactic', { id: 'mercy' });
     if (t === 5) spawnLead('galactic', { id: 'hope' });
     if (t === 8) spawnLead('galactic', { id: 'enden' });
-    if (t === 4 && !G.flags.rigor) { G.flags.rigor = true; G.pending.push({ id: 'rigor' }); unlock('rigor'); }
     if (has('fold') && !G.flags.sealSpawned) { G.flags.sealSpawned = true; G.incidents.push({ id: nid('i'), kind: 'alien', map: 'space', region: 'sealed', seal: true, title: 'Break the seal of the Sealed Realm: the First Viking has been raging inside for eons', threat: 3800, deadline: 8, spawned: G.turn }); }
-    if (!G.flags.faithFree && t >= 18) faithBreaksFree('time');
+    if ((G.nets.weeping && G.nets.weeping.done) || t >= 20) { G.flags.phase7Villains = true; setPhase(7); }
   }
-  if (G.phase === 7 && G.flags.faithFallen && G.devourerETA === null) { G.devourerETA = 10; }
-}
-
-function startLadyArc() {
-  if (!G.flags.lie) { G.flags.lie = true; G.pending.push({ id: 'lie' }); unlock('unknown', 'god', 'faith'); }
-  G.flags.lady = true; setPhase(6); G.flags.phase7Villains = false;
-  const vroom = findSpecial('vroom');
-  if (vroom) { vroom.status = 'dead'; vroom.died = G.turn; vroom.diedAt = 'The Crying Lady'; vroom.assign = null; G.stats.deaths++; }
-  G.pending.push({ id: 'cryingLady', vroomYours: !!vroom });
-  unlock('cryinglady', 'vroom', 'manipulator');
-  spawnVillainIncident('cryinglady');
-  G.villains.cryinglady.status = 'active';
-}
-
-function faithBreaksFree(why) {
-  if (G.flags.faithFree) { G.faith.mult = Math.min(3, Math.round(G.faith.mult * 2 * 100) / 100); G.villains.faith.power = Math.round(G.faith.base * G.faith.mult); log(`👑 Faith grows stronger (x${G.faith.mult}).`, 'bad'); return; }
-  G.flags.faithFree = true; G.flags.phase7Villains = true; setPhase(7);
-  G.villains.faith.power = G.faith.base;
-  spawnVillainIncident('faith');
-  G.pending.push({ id: 'faithFree', why });
-  if (findSpecial('hope') && !findSpecial('hope').ascended) G.pending.push({ id: 'torment' });
-  unlock('faith', 'rage', 'guardians');
+  if (G.phase === 7 && G.flags.faithFallen && G.devourerETA === null) { G.devourerETA = 10; log('🌑 With Faith broken, something worse is coming: Grief and Rage, together. They reach Earth in 10 turns.', 'story'); }
 }
 
 function hopeDied(h) {
   log(pick(['Hope tripped over his own robe on the way to a press conference, and did not get up.', 'Hope was hit by a falling vending machine. Nobody could believe it.', 'Hope choked on an olive at a state dinner.', 'Hope was struck down in the field. Physically, he was only ever mortal.']), 'bad');
-  if (G.phase >= 6) faithBreaksFree('hope');
 }
 
 // Mercy erases an act from reality: removes a case as though it never happened.
@@ -1127,7 +1192,6 @@ function mercyErase(incId) {
     m.status = 'gone'; m.assign = null;
     makeCustomVillain('blank', 'Blank', Math.round(heroPower(m) * 1.4), 'world', 'What is left of Mercy after she erased too much of herself: a mindless void that consumes without choice.');
     spawnVillainIncident('blank'); unlock('blank');
-    G.pending.push({ id: 'blank' });
     msg = 'Mercy erased one act too many. She is gone. In her place is Blank.';
   }
   log('🕳 ' + msg, 'story');
@@ -1139,7 +1203,7 @@ const WISHES = {
   heal: { label: 'Heal everyone', desc: 'All injuries are healed.' },
   protect: { label: 'Protect the people', desc: '+10 approval. Crime drops by 15 across the United States.' },
   bless: { label: 'Bless a hero', desc: 'Your strongest non-Prime hero gains +50% power permanently.' },
-  self: { label: 'Wish for himself', desc: 'Hope becomes a Prime-tier powerhouse. This cracks his restraint: Faith breaks free, or grows stronger.' },
+  self: { label: 'Wish for himself', desc: 'Hope becomes an immortal Prime-tier powerhouse. Faith grows 40% stronger.' },
 };
 function hopeWish(kind) {
   const h = findSpecial('hope');
@@ -1149,7 +1213,7 @@ function hopeWish(kind) {
   if (kind === 'heal') heroes().forEach((x) => (x.injury = 0));
   if (kind === 'protect') { G.org.approval = clamp(G.org.approval + 10, 0, 100); Object.values(G.us).forEach((r) => (r.crime = clamp(r.crime - 15, 0, 100))); }
   if (kind === 'bless') { const t = heroes().filter((x) => x.type !== 'galactic').sort((a, b) => heroPower(b) - heroPower(a))[0]; if (t) t.power = Math.round(t.power * 1.5); }
-  if (kind === 'self') { h.power = 5000; h.fragile = false; h.ascended = true; h.traits = Array.from(new Set(h.traits.concat(['Blaster']))); G.pending.push({ id: 'hopeAscends' }); unlock('hope'); faithBreaksFree('wish'); }
+  if (kind === 'self') { h.power = 5000; h.fragile = false; h.ascended = true; h.traits = Array.from(new Set(h.traits.concat(['Blaster', 'Immortal']))); G.villains.faith.power = Math.round(G.villains.faith.power * 1.4); log("✨ Hope wished for himself. Somewhere, Faith felt the crack in his restraint and grew stronger.", 'warn'); }
   const msg = `Hope granted a wish: ${WISHES[kind].label}.`;
   log('✨ ' + msg, 'good');
   return msg;
@@ -1162,7 +1226,6 @@ function rageArrives(inc) {
   G.org.approval -= half ? 3 : 6; G.org.oversight -= half ? 2 : 4;
   if (inc.map === 'us') G.us[inc.region].crime = clamp(G.us[inc.region].crime + (half ? 10 : 25), 0, 100);
   if (inc.map === 'world') Object.keys(G.world).forEach((r) => addInf(r, 'player', half ? -1 : -3));
-  if (!G.flags.rageSeen) { G.flags.rageSeen = true; G.pending.push({ id: 'rage', where: placeName(inc.map, inc.region) }); }
   return `💢 RAGE ARRIVED. The defenders had fallen, so he came. The threat is gone, and so is most of ${placeName(inc.map, inc.region)}.${half ? ' The Pacifier forced him to hold back.' : ''}`;
 }
 
@@ -1178,6 +1241,7 @@ function awardRelic() {
 
 function goGlobal() {
   setPhase(4);
+  log('🌍 Your Hangar can reach the world. Rival institutions are operating overseas, and the World Council is convening.', 'story');
   liveOrgsAll().forEach((o) => { o.discovered = true; addInf(orgDef(o.id).home, o.id, 40); addInf(pick(Object.keys(G.world)), o.id, 10); addInf(pick(Object.keys(G.world)), o.id, 8); });
   addInf('namerica', 'player', 45);
   G.council = { next: G.turn + 6, res: newResolution(), playerVote: null };
@@ -1193,7 +1257,7 @@ function cosmicTick() {
       G.flags.devourerArrived = true;
       G.villains.cataclysm = { status: 'active', power: CATACLYSM.power, returnTurn: 0, escapes: 0 };
       G.incidents.push({ id: nid('i'), kind: 'villain', villain: 'cataclysm', map: 'world', region: 'namerica', title: 'GRIEF AND RAGE, THE CATACLYSM LOVERS, HAVE COME FOR EARTH', threat: CATACLYSM.power, deadline: 4, spawned: G.turn, final: true });
-      G.pending.push({ id: 'cataclysm' });
+      log('🌑 GRIEF AND RAGE HAVE REACHED EARTH. You have 4 turns.', 'bad');
       unlock('siblings');
     }
   }
@@ -1201,7 +1265,7 @@ function cosmicTick() {
 
 function autosave() { try { localStorage.setItem('ascendant_auto', JSON.stringify(G)); } catch (e) { /* storage unavailable */ } }
 function saveGame() { try { localStorage.setItem('ascendant_manual', JSON.stringify(G)); return true; } catch (e) { return false; } }
-function loadGame(slot) { try { const s = localStorage.getItem('ascendant_' + slot); if (!s) return false; const g = JSON.parse(s); if (g.v !== 3) return false; G = g; return true; } catch (e) { return false; } }
+function loadGame(slot) { try { const s = localStorage.getItem('ascendant_' + slot); if (!s) return false; const g = JSON.parse(s); if (g.v !== 4) return false; G = g; return true; } catch (e) { return false; } }
 function hasSave(slot) { try { return !!localStorage.getItem('ascendant_' + slot); } catch (e) { return false; } }
 
 // ---------------- Prisoners ----------------
@@ -1232,13 +1296,13 @@ function prisonerAction(vid, act) {
 // ---------------- Advisor / auto-assign ----------------
 // Assigns idle heroes greedily to the board. Used by the "Auto-assign" button and the simulator.
 function autoAssign() {
-  const idle = () => heroes().filter((h) => !h.assign && h.injury === 0 && h.rank !== 'director');
-  const prio = { trail: 1, villain: 0, cosmic: 0, rival: 1, coalition: 1, alien: 1, disaster: 2, abnormal: 2, raid: 2, crime: 3, salvage: 4 };
+  const idle = () => heroes().filter((h) => (!h.assign || h.assign.kind === 'train') && h.injury === 0 && h.rank !== 'director');
+  const prio = { intel: 2, villain: 0, cosmic: 0, rival: 1, coalition: 1, alien: 1, disaster: 2, abnormal: 2, raid: 2, crime: 3, salvage: 4 };
   const incs = G.incidents.filter((i) => !incidentHeroes(i).length).sort((a, b) => (a.final ? -1 : 0) - (b.final ? -1 : 0) || a.deadline - b.deadline || prio[a.kind] - prio[b.kind]);
   let assigned = 0;
   for (const inc of incs) {
     if (activeMissions() >= missionCap()) break;
-    const pool = idle().filter((h) => canReach(h, inc.map, inc.region) && canTake(h, inc)).sort((a, b) => (isDangerous(inc) ? 0 : (roleOf(a) === 'champion') - (roleOf(b) === 'champion')) || heroPower(b) - heroPower(a));
+    const pool = idle().filter((h) => canReach(h, inc.map, inc.region) && canTake(h, inc) && (h.fatigue || 0) <= 80).sort((a, b) => statPower(b, inc.kind) - statPower(a, inc.kind));
     const th = effThreat(inc);
     const team = [];
     for (const h of pool) { if (successChance(teamPower(team, inc), th) >= 0.8) break; team.push(h); }
@@ -1253,6 +1317,6 @@ function autoAssign() {
     const c = idle().filter((h) => canReach(h, l.map, l.region)).sort((a, b) => recruitChance(l, [b]) - recruitChance(l, [a]))[0];
     if (c && !assignHero(c.id, 'lead', l.id)) assigned++;
   }
-  if (G.fac.training >= 1) idle().forEach((h) => assignHero(h.id, 'train'));
+  if (G.fac.training >= 1) idle().forEach((h) => { if (!h.assign && (h.fatigue || 0) < 50) assignHero(h.id, 'train'); });
   return assigned;
 }

@@ -1,5 +1,5 @@
 // A simple scripted player used by tools/simulate.js for balance testing.
-const RESEARCH_ORDER = ['serum1', 'tactics', 'forensics', 'beacon', 'exo', 'globalops', 'suppress', 'serum2', 'gene', 'counterintel', 'orbital', 'exo2', 'serum3', 'xeno', 'fold', 'vashtitech', 'anchor', 'ascension'];
+const RESEARCH_ORDER = ['serum1', 'tactics', 'kevlar', 'smartrifle', 'forensics', 'trauma', 'tradecraft', 'beacon', 'optics', 'sigint', 'globalops', 'exo', 'serum2', 'medkit', 'gene', 'suppress', 'stabilize', 'neural', 'ember', 'deepcover', 'counterintel', 'regen', 'cryo', 'orbital', 'exo2', 'serum3', 'amplifiers', 'cloak', 'plasma', 'xeno', 'predictive', 'cellular', 'phase', 'fold', 'vashtitech', 'surveillance', 'pacifier', 'anchor', 'ascension'];
 const BUILD_ORDER = ['training', 'rnd', 'containment', 'quarters', 'medical', 'beacon', 'hangar', 'command', 'rnd', 'quarters', 'beacon', 'containment', 'training', 'medical', 'hangar', 'command', 'rnd', 'quarters', 'hangar', 'beacon', 'training', 'containment', 'medical'];
 
 function autoTurn() {
@@ -41,6 +41,15 @@ function autoTurn() {
   if (!director()) { const d = heroes().filter((h) => h.level >= 3 && h.type === 'agent').sort((a, b) => b.level - a.level)[0]; if (d) promote(d.id, 'director'); }
   heroes().filter((h) => !h.rank && (h.level >= 2 || h.missions >= 3)).sort((a, b) => heroPower(b) - heroPower(a)).forEach((h) => { if (captains().length < captainSlots()) promote(h.id, 'captain'); });
   heroes().filter((h) => h.wavering).forEach((h) => talkDown(h.id));
+  // gear: best item per slot for the strongest people
+  ['armor', 'weapon', 'gadget'].forEach((slot) => {
+    const best = Object.entries(GEAR).filter(([id, g]) => g.slot === slot && has(g.req) && id !== 'medkit' && id !== 'optics').sort((a, b) => b[1].cost - a[1].cost)[0];
+    if (!best) return;
+    heroes().filter((h) => gearAllowed(h, slot) && h.gear[slot] !== best[0]).sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 8).forEach((h) => {
+      if (!(G.armory[best[0]] > 0) && G.org.funds > best[1].cost + 40) buildGear(best[0]);
+      if (G.armory[best[0]] > 0) equipGear(h.id, best[0]);
+    });
+  });
   autoAssign();
   endTurn();
 }

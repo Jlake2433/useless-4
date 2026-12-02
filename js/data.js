@@ -4,13 +4,24 @@
 
 const PHASES = [
   null,
-  { name: 'Task Force', blurb: 'Fight crime across the United States with ordinary agents.' },
-  { name: 'Project Vanguard', blurb: 'Your super soldier program is live. Other nations are racing to catch up.' },
-  { name: 'The Offshoots', blurb: 'Corrupted Offshoots, the B-list born from the essence of cosmic beings, are appearing everywhere. Find them first.' },
-  { name: 'Going Global', blurb: 'Rival institutions have heroes too, and the Church of the Unknown is gathering belief for something imprisoned.' },
-  { name: 'Backlash', blurb: 'You are winning, and everyone has noticed. Rival orgs are coming for you.' },
-  { name: 'The Crying Lady', blurb: 'A cosmic widow made of grief drifts toward Earth. Mortals cannot touch her. The Prime Offshoots begin to stir.' },
-  { name: 'The Coming War', blurb: 'Faith, the First Drip, has broken free. Then comes Grief.' },
+  { name: 'Domestic Intelligence', blurb: 'A federal intelligence agency handling threats inside the United States with trained agents.' },
+  { name: 'Project Vanguard', blurb: 'The super soldier serum works. Build an army of enhanced humans.' },
+  { name: 'The Offshoots', blurb: 'People born with powers are everywhere. Find and recruit them before anyone else does.' },
+  { name: 'Going Global', blurb: 'Hostile organizations operate worldwide, and rival institutions want the same people you do.' },
+  { name: 'Backlash', blurb: 'You are the strongest institution on Earth. Everyone else wants that to change.' },
+  { name: 'Galactic Threats', blurb: 'Threats from beyond Earth have arrived. Reach the realms.' },
+  { name: 'The Cosmic War', blurb: 'The most powerful beings in existence are moving on Earth.' },
+];
+// What each clearance level unlocks (shown when you reach it)
+const PHASE_UNLOCKS = [
+  null,
+  ['Domestic crime and intelligence cases', 'Agent recruitment', 'Organizations to uncover'],
+  ['Super soldier program (Recruit tab)', 'Powered criminals', 'The Ledger Syndicate'],
+  ['Offshoot recruitment leads from the Beacon Array', 'Champions: your superpowered heroes'],
+  ['World map and overseas cases', 'Rival institutions, the World Council and politics', 'Global organizations'],
+  ['Rival strikes against you', 'The Overwatch Directive'],
+  ['The Realms map', 'Prime Offshoot recruits', 'Galactic organizations'],
+  ['Cosmic-tier threats', "Faith's War-Host", 'The final threat'],
 ];
 
 // ---------------- Map regions ----------------
@@ -57,13 +68,13 @@ const SPACE_NODES = {
 
 // ---------------- Personnel ----------------
 const HERO_TYPES = {
-  agent: { label: 'Agent', icon: '🕴', upkeep: 0.5, death: 0.22, color: '#64748b' },
-  soldier: { label: 'Super Soldier', icon: '🛡', upkeep: 1.5, death: 0.12, color: '#2563eb' },
-  abnormal: { label: 'Offshoot', icon: '✦', upkeep: 2, death: 0.1, color: '#9333ea' },
-  galactic: { label: 'Prime Offshoot', icon: '☄', upkeep: 4, death: 0.05, color: '#ea580c' },
-  construct: { label: 'Construct', icon: '⚙', upkeep: 1, death: 0.15, color: '#0d9488' },
+  agent: { label: 'Agent', icon: '🕴', upkeep: 0.5, color: '#64748b' },
+  soldier: { label: 'Super Soldier', icon: '🛡', upkeep: 1.5, color: '#2563eb' },
+  abnormal: { label: 'Offshoot', icon: '✦', upkeep: 2, color: '#9333ea' },
+  galactic: { label: 'Prime Offshoot', icon: '☄', upkeep: 4, color: '#ea580c' },
+  construct: { label: 'Construct', icon: '⚙', upkeep: 1, color: '#0d9488' },
 };
-// Tier from raw power. Prime tier and above can't die (with rare exceptions).
+// Tier from raw power. Prime tier and above can't die.
 const TIERS = [
   { min: 0, name: 'Street' },
   { min: 40, name: 'Enhanced' },
@@ -75,7 +86,7 @@ const TIERS = [
 
 const TRAITS = {
   Leader: 'Team power +10%.',
-  Tactician: 'Team power +8%. Better odds on crime incidents.',
+  Tactician: 'Team power +8%. Better odds on crime and intelligence cases.',
   Tech: '+10% power.',
   Tank: 'Rarely injured. Half the chance of dying.',
   Speedster: 'Team power +5%. Gets the team home: injuries are less likely.',
@@ -86,22 +97,90 @@ const TRAITS = {
   Teleporter: 'Can deploy anywhere on Earth, even before you have global reach.',
   Charismatic: '+15% recruitment chance on leads.',
   Unstable: 'Powerful, but may lose control: small chance of collateral damage.',
+  Immortal: 'Cannot die. A fatal blow knocks them out for several turns instead.',
+  Ghost: '+20% power on intelligence cases.',
+  Marksman: '+15% power against villains.',
 };
 
-// Corrupted Offshoot power sets
+// ---------------- Stats ----------------
+// Every character has Combat / Intel / Stealth multipliers. Cases weight them.
+const STAT_NAMES = ['Combat', 'Intel', 'Stealth'];
+const KIND_STATS = {
+  crime: [0.6, 0.2, 0.2], disaster: [0.5, 0.2, 0.3], abnormal: [0.5, 0.3, 0.2], villain: [0.8, 0.1, 0.1],
+  intel: [0.1, 0.55, 0.35], rival: [0.6, 0.2, 0.2], raid: [0.5, 0.15, 0.35], alien: [0.75, 0.15, 0.1],
+  cosmic: [0.8, 0.1, 0.1], salvage: [0.3, 0.5, 0.2], coalition: [0.6, 0.2, 0.2],
+};
+const KIND_STAT_LABEL = (k) => { const w = KIND_STATS[k] || KIND_STATS.crime; const i = w.indexOf(Math.max(...w)); return STAT_NAMES[i]; };
+
+// Specialties for agents, super soldiers, constructs and Prime Offshoots
+const SPECS = {
+  operator: { label: 'Operator', stats: [1.3, 0.8, 0.9], trait: 'Leader', desc: 'Special operations veteran. Leads from the front.' },
+  marksman: { label: 'Marksman', stats: [1.25, 0.9, 1.0], trait: 'Marksman', desc: 'Long-range precision.' },
+  breacher: { label: 'Breacher', stats: [1.45, 0.7, 0.7], trait: 'Tank', desc: 'First through every door.' },
+  infiltrator: { label: 'Infiltrator', stats: [0.8, 1.0, 1.45], trait: 'Ghost', desc: 'Gets in and out without being seen.' },
+  analyst: { label: 'Analyst', stats: [0.6, 1.6, 0.8], trait: 'Tactician', desc: 'Sees the pattern before anyone else.' },
+  hacker: { label: 'Hacker', stats: [0.6, 1.45, 1.1], trait: 'Tech', desc: 'Every network is a door.' },
+  negotiator: { label: 'Negotiator', stats: [0.7, 1.3, 1.0], trait: 'Charismatic', desc: 'Talks people down, and talks recruits in.' },
+  medic: { label: 'Field Medic', stats: [0.85, 1.1, 0.9], trait: 'Healer', desc: 'Keeps the team alive.' },
+  vanguard: { label: 'Vanguard', stats: [1.3, 0.85, 0.85], trait: null, desc: 'The standard super soldier: stronger, faster, tougher.' },
+  sentinel: { label: 'Sentinel', stats: [1.2, 0.8, 0.7], trait: 'Tank', desc: 'A wall that walks.' },
+  ranger: { label: 'Ranger', stats: [1.05, 0.95, 1.3], trait: 'Speedster', desc: 'Enhanced scout and hunter.' },
+  commando: { label: 'Commando', stats: [1.15, 1.0, 1.0], trait: 'Leader', desc: 'Enhanced squad leader.' },
+  construct: { label: 'Construct', stats: [1.35, 0.7, 0.6], trait: null, desc: 'Built for war.' },
+  prime: { label: 'Prime', stats: [1.2, 1.0, 1.0], trait: null, desc: 'Born of Divine Sweat.' },
+};
+const AGENT_SPECS = ['operator', 'marksman', 'breacher', 'infiltrator', 'analyst', 'hacker', 'negotiator', 'medic'];
+const SOLDIER_SPECS = ['vanguard', 'vanguard', 'sentinel', 'ranger', 'commando'];
+
+// ---------------- Danger ----------------
+// Each case gets a danger rating. Death chance per hero scales with it.
+const DANGER = [
+  { name: 'Low', death: 0.01, color: '#3f8f5f' },
+  { name: 'Moderate', death: 0.035, color: '#a7920a' },
+  { name: 'High', death: 0.08, color: '#c2410c' },
+  { name: 'Extreme', death: 0.15, color: '#b3261e' },
+  { name: 'Lethal', death: 0.26, color: '#6b0f0a' },
+];
+
+// ---------------- Gear ----------------
+// pow = all-stat multiplier, com/int/stl = single-stat multipliers, death/inj = casualty multipliers
+const GEAR = {
+  armor1: { slot: 'armor', name: 'Kevlar-Weave Suit', req: 'kevlar', cost: 4, pow: 1.1, death: 0.8 },
+  armor2: { slot: 'armor', name: 'Exo-Armor Mk I', req: 'exo', cost: 12, pow: 1.3, death: 0.65, inj: 0.8 },
+  armor3: { slot: 'armor', name: 'Exo-Armor Mk V', req: 'exo2', cost: 30, pow: 1.6, death: 0.5, inj: 0.7 },
+  weapon1: { slot: 'weapon', name: 'Smart Rifle', req: 'smartrifle', cost: 3, com: 1.2 },
+  weapon2: { slot: 'weapon', name: 'Ember Carbine', req: 'ember', cost: 10, com: 1.45 },
+  weapon3: { slot: 'weapon', name: 'Plasma Lance', req: 'plasma', cost: 25, com: 1.8 },
+  optics: { slot: 'gadget', name: 'Tactical Optics', req: 'optics', cost: 3, int: 1.3 },
+  medkit: { slot: 'gadget', name: 'Field Medkit', req: 'medkit', cost: 4, inj: 0.6, death: 0.85 },
+  cloak: { slot: 'gadget', name: 'Camouflage Rig', req: 'cloak', cost: 12, stl: 1.5 },
+  phase: { slot: 'gadget', name: 'Phase Shifter', req: 'phase', cost: 30, stl: 1.2, death: 0.3 },
+};
+const GEAR_SLOTS = ['armor', 'weapon', 'gadget'];
+
+// Corrupted Offshoot power sets (stats = Combat, Intel, Stealth)
 const ABNORMAL_POWERS = [
-  { power: 'pyrokinesis', trait: 'Blaster', names: ['Cinder', 'Kindle', 'Wildfire', 'Scorch', 'Ashfall'] },
-  { power: 'magnetism', trait: 'Blaster', names: ['Lodestone', 'Polarity', 'Ferrous', 'Fieldline'] },
-  { power: 'telepathy', trait: 'Psychic', names: ['Whisper', 'Cortex', 'Lucid', 'Murmur'] },
-  { power: 'super strength', trait: 'Tank', names: ['Anvil', 'Boulder', 'Monolith', 'Granite'] },
-  { power: 'super speed', trait: 'Speedster', names: ['Blur', 'Streak', 'Slipstream', 'Redline'] },
-  { power: 'intangibility', trait: 'Phaser', names: ['Wisp', 'Glimmer', 'Driftwalker', 'Haze'] },
-  { power: 'weather control', trait: 'Blaster', names: ['Squall', 'Cyclone', 'Monsoon', 'Thunderhead'] },
-  { power: 'teleportation', trait: 'Teleporter', names: ['Blink', 'Jaunt', 'Elsewhere', 'Fold'] },
-  { power: 'healing touch', trait: 'Healer', names: ['Mender', 'Solace', 'Lifeline', 'Balm'] },
-  { power: 'density control', trait: 'Tank', names: ['Ballast', 'Leadfoot', 'Bedrock'] },
-  { power: 'sonic screams', trait: 'Blaster', names: ['Banshee Girl', 'Resonance', 'Shatter'] },
-  { power: 'precognition', trait: 'Tactician', names: ['Augur', 'Foresight', 'Sibyl'] },
+  { power: 'pyrokinesis', trait: 'Blaster', stats: [1.4, 0.8, 0.8], names: ['Cinder', 'Kindle', 'Wildfire', 'Scorch', 'Ashfall'] },
+  { power: 'magnetism', trait: 'Blaster', stats: [1.35, 0.9, 0.75], names: ['Lodestone', 'Polarity', 'Ferrous', 'Fieldline'] },
+  { power: 'telepathy', trait: 'Psychic', stats: [0.7, 1.6, 1.0], names: ['Whisper', 'Cortex', 'Lucid', 'Murmur'] },
+  { power: 'super strength', trait: 'Tank', stats: [1.45, 0.7, 0.6], names: ['Anvil', 'Boulder', 'Monolith', 'Granite'] },
+  { power: 'super speed', trait: 'Speedster', stats: [1.15, 0.9, 1.3], names: ['Blur', 'Streak', 'Slipstream', 'Redline'] },
+  { power: 'intangibility', trait: 'Phaser', stats: [0.8, 1.0, 1.5], names: ['Wisp', 'Glimmer', 'Driftwalker', 'Haze'] },
+  { power: 'weather control', trait: 'Blaster', stats: [1.35, 0.9, 0.8], names: ['Squall', 'Cyclone', 'Monsoon', 'Thunderhead'] },
+  { power: 'teleportation', trait: 'Teleporter', stats: [0.9, 1.1, 1.35], names: ['Blink', 'Jaunt', 'Elsewhere', 'Fold'] },
+  { power: 'healing touch', trait: 'Healer', stats: [0.7, 1.2, 1.0], names: ['Mender', 'Solace', 'Lifeline', 'Balm'] },
+  { power: 'density control', trait: 'Tank', stats: [1.3, 0.8, 0.8], names: ['Ballast', 'Leadfoot', 'Bedrock'] },
+  { power: 'sonic screams', trait: 'Blaster', stats: [1.35, 0.8, 0.7], names: ['Banshee Girl', 'Resonance', 'Shatter'] },
+  { power: 'precognition', trait: 'Tactician', stats: [0.9, 1.55, 1.0], names: ['Augur', 'Foresight', 'Sibyl'] },
+  { power: 'regeneration', trait: 'Immortal', stats: [1.1, 0.9, 0.9], names: ['Revenant', 'Second Wind', 'Undertow'], rare: true },
+  { power: 'shapeshifting', trait: 'Ghost', stats: [0.9, 1.1, 1.55], names: ['Mimic', 'Facade', 'Changeling'] },
+  { power: 'invisibility', trait: 'Ghost', stats: [0.8, 1.0, 1.65], names: ['Glass', 'Nobody', 'Vanish'] },
+  { power: 'technopathy', trait: 'Tech', stats: [0.8, 1.5, 1.1], names: ['Circuit', 'Patchwork', 'Static'] },
+  { power: 'size shifting', trait: 'Tank', stats: [1.5, 0.7, 0.6], names: ['Goliath', 'Towering', 'Atlas Jr.'] },
+  { power: 'gravity control', trait: 'Blaster', stats: [1.4, 0.9, 0.8], names: ['Gravitas', 'Singular', 'Heavy Metal'] },
+  { power: 'shadow manipulation', trait: 'Ghost', stats: [1.1, 0.9, 1.4], names: ['Umbra', 'Dusk', 'Shade'] },
+  { power: 'probability warping', trait: 'Tactician', stats: [1.0, 1.3, 1.1], names: ['Jinx', 'Longshot', 'Coinflip'] },
+  { power: 'flight and strength', trait: 'Speedster', stats: [1.3, 0.9, 1.0], names: ['Updraft', 'Skyward', 'Falconer'] },
 ];
 
 const NAMES = {
@@ -144,26 +223,55 @@ const RP_BY_LAB = [3, 8, 20, 40];
 const MISSIONS_BY_CMD = [3, 4, 6, 9];
 
 // ---------------- Research ----------------
+const RESEARCH_BRANCHES = [
+  ['intel', 'Intelligence'], ['arms', 'Arms & Armor'], ['serum', 'Super Soldier'], ['medical', 'Medical'], ['offshoot', 'Offshoot Science'], ['cosmic', 'Global & Cosmic'],
+];
 const RESEARCH = [
-  { id: 'tactics', name: 'Tactical Doctrine', cost: 25, req: [], desc: 'Agents +15% power.' },
-  { id: 'forensics', name: 'Forensic Analytics', cost: 30, req: [], desc: '+1 intel per turn. Crime incidents give you 1 extra turn.' },
-  { id: 'serum1', name: 'Project Vanguard: Super Soldier Serum', cost: 90, req: [], desc: 'Create super soldiers. Begins Phase 2.', milestone: true },
-  { id: 'exo', name: 'Exo-Armor Mk I', cost: 70, req: ['tactics'], desc: 'Agents +40% power, super soldiers +15%.' },
-  { id: 'beacon', name: 'Sweat Residue Detection', cost: 80, req: ['serum1'], desc: 'Lets you build the Beacon Array to find Offshoots.' },
-  { id: 'globalops', name: 'Global Operations Doctrine', cost: 120, req: ['serum1'], desc: 'Lets you build the Hangar for missions anywhere on Earth.' },
-  { id: 'suppress', name: 'Power Suppression Fields', cost: 110, req: ['beacon'], desc: 'Containment can hold superhuman-tier villains.' },
-  { id: 'serum2', name: 'Serum II', cost: 160, req: ['serum1'], desc: 'All super soldiers x1.8 power.' },
-  { id: 'gene', name: 'Gene Amplification', cost: 180, req: ['beacon'], desc: 'All Offshoots +30% power.' },
-  { id: 'counterintel', name: 'Counter-Intelligence Division', cost: 150, req: ['globalops'], desc: 'Rival sabotage halved. +2 intel per turn.' },
-  { id: 'exo2', name: 'Exo-Armor Mk V', cost: 260, req: ['exo', 'serum2'], desc: 'Agents and constructs x2 power.' },
-  { id: 'serum3', name: 'Serum III: Titan Protocol', cost: 420, req: ['serum2', 'gene'], desc: 'All super soldiers x2 more power.' },
-  { id: 'orbital', name: 'Orbital Launch Systems', cost: 300, req: ['globalops'], desc: 'Hangar level 3 reaches Earth orbit and the nearer realms.' },
-  { id: 'xeno', name: 'Divine Sweat Theory', cost: 280, req: ['orbital'], desc: 'Understand the Prime Offshoots. +30% chance to recruit them.' },
-  { id: 'vashtitech', name: 'Guardian Relic Forging', cost: 450, req: ['xeno'], desc: 'Study the Four Guardians\' war-craft. Every hero +25% power.' },
-  { id: 'fold', name: 'Realm Gates', cost: 500, req: ['xeno'], desc: 'Open doors to the deep realms: the Sealed Realm and the Edge of All Things.' },
-  { id: 'pacifier', name: 'The Pacifier Schematics', cost: 600, req: ['xeno'], desc: "Rebuild Faith's counterweight to Rage. Rage's rampages do half the damage, and the Pacifier joins your roster." },
-  { id: 'anchor', name: 'Belief Shielding', cost: 650, req: ['vashtitech'], desc: 'Cut Faith off from stolen belief. Without it, Faith and belief-fed threats are 3x stronger.' },
-  { id: 'ascension', name: 'Faith Surge Protocol', cost: 1000, req: ['anchor', 'serum3'], desc: 'Channel collective belief the way Faith does. Every hero x1.6 power.' },
+  // Intelligence
+  { id: 'tradecraft', b: 'intel', name: 'Field Tradecraft', cost: 20, req: [], desc: 'Agents +15% Intel and Stealth.' },
+  { id: 'forensics', b: 'intel', name: 'Forensic Analytics', cost: 30, req: [], desc: '+1 intel per turn. Crime cases stay open 1 turn longer.' },
+  { id: 'sigint', b: 'intel', name: 'Signals Intelligence', cost: 70, req: ['forensics'], desc: '+2 intel per turn. Teams +20% on intelligence cases.' },
+  { id: 'deepcover', b: 'intel', name: 'Deep Cover Network', cost: 120, req: ['sigint', 'tradecraft'], desc: 'Organization investigations stay open 1 turn longer. +2 intel per turn.' },
+  { id: 'counterintel', b: 'intel', name: 'Counter-Intelligence Division', cost: 150, req: ['sigint', 'globalops'], desc: 'Rival sabotage halved. +2 intel per turn.' },
+  { id: 'predictive', b: 'intel', name: 'Predictive Threat Modeling', cost: 220, req: ['deepcover'], desc: 'Every case stays open 1 turn longer.' },
+  { id: 'surveillance', b: 'intel', name: 'Global Surveillance Grid', cost: 380, req: ['predictive', 'orbital'], desc: '+4 intel per turn. Teams +15% on overseas cases.' },
+  // Arms & armor
+  { id: 'tactics', b: 'arms', name: 'Tactical Doctrine', cost: 25, req: [], desc: 'Agents +15% power.' },
+  { id: 'kevlar', b: 'arms', name: 'Kevlar-Weave Suits', cost: 40, req: ['tactics'], desc: 'Unlocks armor: Kevlar-Weave Suit (+10% power, fewer deaths).', gear: 'armor1' },
+  { id: 'smartrifle', b: 'arms', name: 'Smart Rifles', cost: 50, req: ['tactics'], desc: 'Unlocks weapon: Smart Rifle (+20% Combat).', gear: 'weapon1' },
+  { id: 'optics', b: 'arms', name: 'Tactical Optics', cost: 45, req: ['forensics'], desc: 'Unlocks gadget: Tactical Optics (+30% Intel).', gear: 'optics' },
+  { id: 'exo', b: 'arms', name: 'Exo-Armor Mk I', cost: 140, req: ['kevlar'], desc: 'Unlocks armor: Exo-Armor Mk I (+30% power).', gear: 'armor2' },
+  { id: 'ember', b: 'arms', name: 'Ember-Charged Weapons', cost: 160, req: ['smartrifle', 'beacon'], desc: 'Unlocks weapon: Ember Carbine (+45% Combat).', gear: 'weapon2' },
+  { id: 'cloak', b: 'arms', name: 'Active Camouflage', cost: 180, req: ['optics', 'sigint'], desc: 'Unlocks gadget: Camouflage Rig (+50% Stealth).', gear: 'cloak' },
+  { id: 'exo2', b: 'arms', name: 'Exo-Armor Mk V', cost: 320, req: ['exo', 'serum2'], desc: 'Unlocks armor: Exo-Armor Mk V (+60% power). Constructs x2 power.', gear: 'armor3' },
+  { id: 'plasma', b: 'arms', name: 'Plasma Lances', cost: 380, req: ['ember'], desc: 'Unlocks weapon: Plasma Lance (+80% Combat).', gear: 'weapon3' },
+  { id: 'phase', b: 'arms', name: 'Phase Shifter', cost: 450, req: ['cloak', 'gene'], desc: 'Unlocks gadget: Phase Shifter (death chance -70%).', gear: 'phase' },
+  // Super soldier
+  { id: 'serum1', b: 'serum', name: 'Project Vanguard: Super Soldier Serum', cost: 90, req: [], desc: 'Create super soldiers. Raises clearance to Phase 2.', milestone: true },
+  { id: 'neural', b: 'serum', name: 'Neural Accelerator', cost: 110, req: ['serum1'], desc: 'Training gives +50% XP.' },
+  { id: 'serum2', b: 'serum', name: 'Serum II', cost: 160, req: ['serum1'], desc: 'All super soldiers x1.8 power.' },
+  { id: 'regen', b: 'serum', name: 'Regenerative Factor', cost: 200, req: ['serum2'], desc: 'Super soldiers heal faster and die 25% less often.' },
+  { id: 'serum3', b: 'serum', name: 'Serum III: Titan Protocol', cost: 420, req: ['serum2', 'gene'], desc: 'All super soldiers x2 more power.' },
+  // Medical
+  { id: 'trauma', b: 'medical', name: 'Trauma Medicine', cost: 35, req: [], desc: 'Death chance -15%.' },
+  { id: 'medkit', b: 'medical', name: 'Field Medkits', cost: 60, req: ['trauma'], desc: 'Unlocks gadget: Field Medkit (fewer injuries and deaths).', gear: 'medkit' },
+  { id: 'cryo', b: 'medical', name: 'Cryo-Stasis Pods', cost: 220, req: ['trauma', 'serum1'], desc: '40% of would-be deaths become critical injuries instead.' },
+  { id: 'cellular', b: 'medical', name: 'Cellular Regeneration', cost: 400, req: ['cryo', 'gene'], desc: 'Death chance -30% more. Everyone heals 1 turn faster.' },
+  // Offshoot science
+  { id: 'beacon', b: 'offshoot', name: 'Sweat Residue Detection', cost: 80, req: ['serum1'], desc: 'Lets you build the Beacon Array to find Offshoots.' },
+  { id: 'suppress', b: 'offshoot', name: 'Power Suppression Fields', cost: 110, req: ['beacon'], desc: 'Containment can hold B-List and A-Tier villains.' },
+  { id: 'stabilize', b: 'offshoot', name: 'Power Stabilization', cost: 150, req: ['beacon'], desc: 'Unstable heroes no longer cause collateral damage. Heroes waver half as often.' },
+  { id: 'gene', b: 'offshoot', name: 'Gene Amplification', cost: 180, req: ['beacon'], desc: 'All Offshoots +30% power.' },
+  { id: 'amplifiers', b: 'offshoot', name: 'Power Amplifiers', cost: 320, req: ['gene'], desc: 'All Offshoots +20% more power.' },
+  // Global & cosmic
+  { id: 'globalops', b: 'cosmic', name: 'Global Operations Doctrine', cost: 120, req: ['serum1'], desc: 'Lets you build the Hangar for missions anywhere on Earth.' },
+  { id: 'orbital', b: 'cosmic', name: 'Orbital Launch Systems', cost: 300, req: ['globalops'], desc: 'Hangar level 3 reaches Earth orbit and the nearer realms.' },
+  { id: 'xeno', b: 'cosmic', name: 'Divine Sweat Theory', cost: 280, req: ['orbital'], desc: 'Understand the Prime Offshoots. +30% chance to recruit them.' },
+  { id: 'fold', b: 'cosmic', name: 'Realm Gates', cost: 500, req: ['xeno'], desc: 'Reach the deep realms.' },
+  { id: 'vashtitech', b: 'cosmic', name: 'Guardian Relic Forging', cost: 450, req: ['xeno'], desc: 'Every hero +25% power.' },
+  { id: 'pacifier', b: 'cosmic', name: 'The Pacifier Schematics', cost: 600, req: ['xeno'], desc: 'Rage does half the damage, and the Pacifier joins your roster.' },
+  { id: 'anchor', b: 'cosmic', name: 'Belief Shielding', cost: 650, req: ['vashtitech'], desc: 'Without it, belief-fed threats like Faith are 3x stronger.' },
+  { id: 'ascension', b: 'cosmic', name: 'Faith Surge Protocol', cost: 1000, req: ['anchor', 'serum3'], desc: 'Every hero x1.6 power.' },
 ];
 
 // ---------------- Rival institutions ----------------
@@ -185,13 +293,13 @@ const PLAYER_COLOR = '#3b82f6';
 // phase = earliest phase they can appear; map = where; reality = boosted without Reality Anchors
 const VILLAINS = [
   { id: 'rattler', alias: 'Rattler', power: 38, phase: 1, map: 'us', bio: 'Runs guns up the I-95 corridor. Never sleeps in the same bed twice.' },
-  { id: 'dolores', alias: 'Mama Dolores', power: 52, phase: 1, map: 'us', bio: 'Grandmother, philanthropist, and head of the largest crime family in the Gulf.' },
+  { id: 'dolores', alias: 'Mama Dolores', power: 110, phase: 1, map: 'us', bio: 'Grandmother, philanthropist, and head of the largest crime family in the Gulf.' },
   { id: 'sawtooth', alias: 'Sawtooth', power: 66, phase: 1, map: 'us', bio: 'A cage fighter who sharpened his own teeth. Wanted in nine states.' },
   { id: 'hexkey', alias: 'Hexkey', power: 45, phase: 1, map: 'us', bio: 'A hacker who can turn a city\'s traffic grid into a weapon.' },
   { id: 'overload', alias: 'Overload', power: 130, phase: 2, map: 'us', bio: 'A failed serum test subject who now glows like a reactor.' },
   { id: 'mesmer', alias: 'The Mesmer', power: 160, phase: 3, map: 'us', bio: 'An abnormal hypnotist who has a crowd do his robberies for him.' },
   { id: 'pinstripe', alias: 'Pinstripe', power: 320, phase: 3, map: 'us', bio: 'A mountain of a man in a pinstripe suit and a gold watch chain. He runs his city like a business, and he never has to raise his voice.' },
-  { id: 'grudge', alias: 'Grudge', power: 240, phase: 3, map: 'us', bio: 'A red-bearded enforcer in a three-piece suit who settles disputes with a sledgehammer. He never forgets a debt.' },
+  { id: 'grudge', alias: 'Grudge', power: 160, phase: 3, map: 'us', bio: 'A red-bearded enforcer in a three-piece suit who settles disputes with a sledgehammer. He never forgets a debt.' },
   { id: 'gravel', alias: 'Gravel', power: 210, phase: 3, map: 'us', bio: 'Made of rubble. Grows bigger with every building he knocks down.' },
   { id: 'kessel', alias: 'Baron Viktor Kessel', power: 850, phase: 4, map: 'world', bio: 'Prophet of the Church of the Unknown. He preaches that a higher power stands above God, and gathers belief for someone who is listening.' },
   { id: 'serpentine', alias: 'Serpentine', power: 480, phase: 4, map: 'world', bio: "The Church's chief assassin. Venom that dissolves armor." },
@@ -200,8 +308,8 @@ const VILLAINS = [
   { id: 'tearborn', alias: 'The Tearborn', power: 2400, phase: 6, map: 'space', bio: "Corrupted Offshoots born from the Crying Lady's tears. Where they walk, people forget how to stop crying." },
   { id: 'ichor', alias: 'Ichor', power: 3000, phase: 6, map: 'world', mercyBane: true, bio: "A Corrupted Offshoot that grew from the blood Rage spilled when God struck him. It has his temper and none of his restraint." },
   { id: 'cleaved', alias: 'The Cleaved Knight', power: 4200, phase: 7, map: 'world', reality: true, bio: "The two halves of the First Knight, cleaved by God's chosen blade, stitched back together by Faith's belief." },
-  { id: 'wardenprime', alias: 'Warden Prime', power: 5000, phase: 7, map: 'world', bio: 'The mind behind the Warden Engines. It has decided all superhumans are a threat.' },
-  // Special villains, driven by the story rather than random activation
+  { id: 'wardenprime', alias: 'Warden Prime', power: 2600, phase: 5, map: 'world', bio: 'The mind behind the Warden Engines. It has decided all superhumans are a threat.' },
+  // Leaders of galactic organizations
   { id: 'cryinglady', alias: 'The Crying Lady', power: 9000, phase: 99, map: 'space', region: 'orbit', special: true, bio: 'The Endless Widow. A mortal woman who lost everything to apathy, reborn as grief itself. Her legs spin in a blur of flesh and wind; reality bends in sympathy. Physical force cannot touch her. Hope can weaken her with pure joy.' },
   { id: 'faith', alias: 'Faith', power: 7000, phase: 99, map: 'world', special: true, reality: true, bio: 'The First Drip: the strongest being in the universe short of an entity. He turns belief into power. Every victory multiplies him; every defeat strips it away.' },
 ];
@@ -210,6 +318,16 @@ const CATACLYSM = { id: 'cataclysm', alias: 'Grief & Rage, the Cataclysm Lovers'
 // ---------------- Incident templates ----------------
 // p = [minPhase, maxPhase]; t = threat range; d = deadline range; k = kind
 const INCIDENTS = [
+  // Domestic intelligence
+  { map: 'us', p: [1, 4], k: 'intel', t: [15, 40], d: [2, 4], f: 'Surveillance op: suspected terror cell in {city}' },
+  { map: 'us', p: [1, 4], k: 'intel', t: [20, 50], d: [2, 3], f: 'Counter-espionage: a foreign agent selling secrets in {city}' },
+  { map: 'us', p: [1, 3], k: 'intel', t: [15, 35], d: [2, 4], f: 'Wiretap the smuggling network operating in the {region}' },
+  { map: 'us', p: [1, 5], k: 'intel', t: [25, 60], d: [1, 2], f: 'Cyberattack on the {city} power grid' },
+  { map: 'us', p: [1, 3], k: 'intel', t: [20, 45], d: [2, 3], f: 'Track a domestic extremist group buying explosives in {city}' },
+  { map: 'us', p: [2, 5], k: 'intel', t: [50, 120], d: [2, 3], f: 'Stolen serum samples are being smuggled out through {city}' },
+  { map: 'us', p: [3, 6], k: 'intel', t: [90, 200], d: [2, 3], f: 'Someone is selling a list of Offshoot identities in {city}' },
+  { map: 'world', p: [4, 6], k: 'intel', t: [120, 300], d: [2, 3], f: 'Infiltrate a weapons auction in {city}' },
+  { map: 'world', p: [4, 7], k: 'intel', t: [200, 500], d: [2, 4], f: 'Extract a defector from {city}' },
   // US street crime
   { map: 'us', p: [1, 3], k: 'crime', t: [12, 30], d: [2, 3], f: 'Armed robbery at a {city} jewelry exchange' },
   { map: 'us', p: [1, 3], k: 'crime', t: [20, 45], d: [2, 3], f: 'Gang shootout in downtown {city}' },
@@ -223,14 +341,12 @@ const INCIDENTS = [
   { map: 'us', p: [2, 5], k: 'crime', t: [70, 150], d: [2, 3], f: 'Powered crew hitting armored trucks in {city}' },
   { map: 'us', p: [3, 5], k: 'abnormal', t: [80, 170], d: [1, 2], f: 'A frightened Offshoot kid is tearing up {city}', lead: true },
   { map: 'us', p: [3, 6], k: 'crime', t: [60, 130], d: [1, 2], f: 'Anti-Offshoot riot in {city}' },
-  { map: 'us', p: [4, 6], k: 'villain', t: [160, 360], d: [2, 3], f: 'Church of the Unknown cell raiding a {city} research lab' },
-  { map: 'us', p: [5, 7], k: 'crime', t: [400, 900], d: [2, 3], f: 'Warden Engine malfunction in {city}', flag: 'wardens' },
+    { map: 'us', p: [5, 7], k: 'crime', t: [400, 900], d: [2, 3], f: 'Warden Engine malfunction in {city}', flag: 'wardens' },
   { map: 'us', p: [6, 7], k: 'alien', t: [700, 1600], d: [2, 3], f: 'Grief epidemic in {city}: people are walking into the sea' },
   { map: 'us', p: [7, 7], k: 'cosmic', t: [1500, 4000], d: [2, 3], f: 'Faith surge over {city}: belief is warping reality', reality: true },
   // World
   { map: 'world', p: [4, 6], k: 'crime', t: [100, 260], d: [2, 3], f: 'Terrorist siege in {city}' },
-  { map: 'world', p: [4, 6], k: 'villain', t: [220, 520], d: [2, 4], f: 'Church of the Unknown temple-arsenal uncovered near {city}' },
-  { map: 'world', p: [4, 7], k: 'crime', t: [260, 620], d: [2, 3], f: 'Superhuman warlord seizes {city}' },
+    { map: 'world', p: [4, 7], k: 'crime', t: [260, 620], d: [2, 3], f: 'Superhuman warlord seizes {city}' },
   { map: 'world', p: [4, 7], k: 'disaster', t: [80, 220], d: [1, 2], f: 'Earthquake in {city}: rescue needed' },
   { map: 'world', p: [4, 6], k: 'crime', t: [150, 400], d: [2, 3], f: 'Coup attempt in {city} backed by powered mercenaries' },
   { map: 'world', p: [4, 6], k: 'abnormal', t: [120, 300], d: [2, 3], f: 'Offshoot refugee crisis in the {region}', lead: true },
@@ -246,6 +362,7 @@ const INCIDENTS = [
 
 const KIND_META = {
   crime: { icon: '🚨', label: 'Crime' },
+  intel: { icon: '🕵', label: 'Intelligence' },
   disaster: { icon: '🔥', label: 'Rescue' },
   abnormal: { icon: '✦', label: 'Offshoot' },
   villain: { icon: '💀', label: 'Villain' },
@@ -260,8 +377,7 @@ const KIND_META = {
 
 // ---------------- Story text ----------------
 const STORY = {
-  intro: (org) => `<p><b>Washington, D.C., January.</b> Crime in American cities has hit a forty-year high. Some of it is ordinary. Some of it isn't: armored trucks torn open by hand, a bank robber who walked through a wall.</p>
-<p>The President has signed an executive order creating <b>${org}</b>, a small federal task force with a big mandate: stop the crimes the police can't. You are its Director.</p>
-<p>You have a handful of agents, an old Army building in the capital, and a budget that depends on results. Pick your fights from the <b>bulletin board</b>, research the future in your <b>R&D lab</b>, and keep Congress and the public on your side.</p>
-<p>Your scientists have a project they want to show you. They're calling it <b>Vanguard</b>.</p>`,
+  intro: (org) => `<p>You are the Director of <b>${org}</b>, a federal intelligence agency for domestic threats: espionage, terror cells, organized crime, and the strange cases the FBI won't touch.</p>
+<p><b>How to play:</b> each turn is a week. Assign people to cases on the <b>Bulletin</b> board, chase leads on the <b>Recruit</b> board, then press <b>End turn</b>. Every case is weighted toward Combat, Intel or Stealth, so send the right people. The more dangerous the case, the more likely someone dies.</p>
+<p>Start researching the <b>Super Soldier Serum</b> in R&D, build up your <b>Base</b>, and expose the <b>Organizations</b> operating in the shadows.</p>`
 };
