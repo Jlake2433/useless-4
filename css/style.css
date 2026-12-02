@@ -159,6 +159,39 @@ h1, h2, h3, h4 { font-family: var(--f-display); font-weight: 600; letter-spacing
 #modalbox .art { font-size: 46px; line-height: 1; }
 .evimg { display: block; width: 100%; height: 380px; object-fit: contain; background: var(--ink); border-radius: 8px; margin-bottom: 10px; }
 .codexart { display: flex; gap: 8px; margin-bottom: 12px; }
+.evimg.silhouette { filter: brightness(0.5) saturate(0.4) sepia(0.3); object-fit: cover; object-position: center 62%; height: 300px; }
+.silwrap { position: relative; }
+.silwrap::after { content: "?"; position: absolute; top: 22%; left: 50%; transform: translateX(-50%); font: 700 120px var(--f-display); color: #f0b43c; text-shadow: 0 4px 0 #000; }
+/* comic showdown */
+#modalbox.comicbox { max-width: 860px; background: #f3ead2; color: #1b1408; border-top-color: #e5534b; }
+.comic { font-family: var(--f-display); }
+.comichead { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.comichead span { font-size: 12px; letter-spacing: .18em; color: #7a1f1b; }
+.comichead b { font-size: 26px; line-height: 1.1; text-transform: uppercase; letter-spacing: .02em; text-wrap: balance; }
+.comicgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cpanel { position: relative; border: 3px solid #111; background: #fff; overflow: hidden; min-height: 220px; box-shadow: 3px 3px 0 #111; }
+.cpanel.wide { grid-column: 1 / -1; min-height: 250px; }
+.cpart, .cpart > img, .cpsplit, .cpgroup { position: absolute; inset: 0; }
+.cpart img { width: 100%; height: 100%; object-fit: cover; object-position: center 3%; display: block; }
+.cpart::after { content: ""; position: absolute; inset: 0; background: radial-gradient(rgba(0,0,0,.18) 1px, transparent 1.4px) 0 0 / 5px 5px; mix-blend-mode: multiply; pointer-events: none; }
+.cpsplit, .cpgroup { display: flex; }
+.cpsplit > *, .cpgroup > * { flex: 1; min-width: 0; position: relative; border-left: 3px solid #111; }
+.cpsplit > *:first-child, .cpgroup > *:first-child { border-left: none; }
+.cpportrait { display: flex; align-items: center; justify-content: center; height: 100%; background: linear-gradient(160deg, #3b6fd8, #1b2a45); }
+.cpfallback { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 64px; background: linear-gradient(160deg, #7a1f1b, #1b1408); }
+.cpfallback.cpend { background: linear-gradient(160deg, #f0b43c, #a76a0a); color: #fff; }
+.cpanel.hurt .cpart img:last-child { filter: saturate(.6); }
+.cpanel.down .cpart img { filter: grayscale(.5) contrast(1.1); }
+.cpanel.mourn .cpart { filter: grayscale(1); }
+.cpcap { position: absolute; top: 8px; left: 8px; max-width: 78%; background: #f0d264; border: 2px solid #111; padding: 4px 8px; font-family: var(--f-body); font-size: 13px; font-weight: 600; line-height: 1.3; }
+.cpsay { position: absolute; bottom: 12px; right: 10px; max-width: 72%; background: #fff; border: 2px solid #111; border-radius: 18px; padding: 6px 12px; font-family: var(--f-body); font-size: 13px; font-style: italic; line-height: 1.3; }
+.cpsay::after { content: ""; position: absolute; bottom: -10px; left: 22px; border: 8px solid transparent; border-top-color: #111; }
+.cpsfx { position: absolute; bottom: 14px; left: 12px; font-size: 40px; font-weight: 700; color: #f0b43c; -webkit-text-stroke: 2px #111; transform: rotate(-8deg); letter-spacing: .02em; }
+.comicfoot { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; font-family: var(--f-body); font-size: 13px; }
+.verdict { font-family: var(--f-display); font-size: 22px; letter-spacing: .08em; }
+.verdict.win { color: #1f7a4a; } .verdict.partial { color: #a76a0a; } .verdict.loss { color: #b3261e; }
+#modalbox.comicbox .choice { background: #1b1408; color: #f3ead2; border-color: #1b1408; }
+@media (max-width: 600px) { .comicgrid { grid-template-columns: 1fr; } .cpanel { min-height: 200px; } }
 .fightbanner { display: block; width: calc(100% + 28px); margin: -14px -14px 10px; height: 190px; object-fit: cover; object-position: center 6%; border-radius: 2px 2px 0 0; }
 .fightstrip { display: flex; gap: 6px; margin-top: 8px; }
 .fightstrip img { width: 72px; height: 96px; object-fit: cover; object-position: center 20%; border-radius: 4px; border: 2px solid #c8b78f; }

@@ -252,6 +252,7 @@ const KIND_META = {
   rival: { icon: '⚔', label: 'Rival strike' },
   alien: { icon: '🜂', label: 'Cosmic fallout' },
   salvage: { icon: '⚔', label: 'Relic' },
+  trail: { icon: '🔎', label: 'Trail' },
   cosmic: { icon: '🌀', label: 'Cosmic' },
   coalition: { icon: '🤝', label: 'Ally request' },
   raid: { icon: '🎯', label: 'Your raid' },

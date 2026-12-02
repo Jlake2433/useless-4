@@ -5,7 +5,7 @@
 const UI = { tab: 'board', map: 'us', sel: null, filter: 'all', showReport: false, onConfirm: null, polTarget: null };
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const KIND_COLOR = { crime: '#3b6fd8', disaster: '#e07b24', abnormal: '#8b4fd6', villain: '#b3261e', rival: '#c2410c', alien: '#1f9e7a', salvage: '#5b7290', cosmic: '#c026d3', coalition: '#2f8f4e', raid: '#7a1f1b' };
+const KIND_COLOR = { trail: '#4b5563', crime: '#3b6fd8', disaster: '#e07b24', abnormal: '#8b4fd6', villain: '#b3261e', rival: '#c2410c', alien: '#1f9e7a', salvage: '#5b7290', cosmic: '#c026d3', coalition: '#2f8f4e', raid: '#7a1f1b' };
 
 function toast(msg) { if (!msg) return; const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2800); }
 function bar(v, max, color) { return `<div class="bar"><div style="width:${clamp((v / max) * 100, 0, 100)}%;background:${color}"></div></div>`; }
@@ -317,7 +317,7 @@ function incidentCard(inc) {
   const allies = coalition();
   return `<div class="case ${sel ? 'sel' : ''}" id="case-${inc.id}" ${sel ? '' : `data-act="sel" data-id="${inc.id}"`}>
     <div class="stripe" style="background:${KIND_COLOR[inc.kind]}"></div>
-    <div class="meta"><span>${KIND_META[inc.kind].icon} ${KIND_META[inc.kind].label}</span><span>${esc(where)}</span><span class="deadline ${inc.deadline <= 1 ? 'urgent' : ''}">⏳ ${inc.deadline} turn${inc.deadline === 1 ? '' : 's'} left</span></div>
+    <div class="meta"><span>${KIND_META[inc.kind].icon} ${KIND_META[inc.kind].label}</span>${inc.trail ? `<span style="color:#7a1f1b">🔎 Trail link ${inc.step + 1} of ${BOSSES[inc.trail].steps.length}${inc.boss ? ': the boss' : ''}</span>` : ''}<span>${esc(where)}</span><span class="deadline ${inc.deadline <= 1 ? 'urgent' : ''}">⏳ ${inc.deadline} turn${inc.deadline === 1 ? '' : 's'} left</span></div>
     ${hasArt(FIGHT_ART[inc.villain]) ? `<img class="fightbanner" src="${ART[FIGHT_ART[inc.villain]]}" alt="">` : ''}
     ${!hasArt(FIGHT_ART[inc.villain]) && inc.villain && VILLAIN_ART[inc.villain] && ART[VILLAIN_ART[inc.villain]] ? `<div class="row" style="flex-wrap:nowrap;align-items:center">${artImg(VILLAIN_ART[inc.villain], 52, 'border:2px solid #7a1f1b')}<h4 style="margin:4px 0">${esc(inc.title)}</h4></div>` : `<h4>${esc(inc.title)}</h4>`}
     ${v ? `<div class="bio">${esc(v.bio)}</div>` : ''}${counterHint(inc)}
@@ -538,8 +538,10 @@ function showNextModal() {
   }
   if (G.pending.length) {
     const ev = G.pending[0]; showEventHook(ev); const d = EVENTS[ev.id];
+    if (ev.id === 'comic') { openModal(renderComic(ev.comic)); document.getElementById('modalbox').classList.add('comicbox'); renderAll(); return; }
+    document.getElementById('modalbox').classList.remove('comicbox');
     const imgKey = typeof d.img === 'function' ? d.img(ev) : d.img;
-    openModal(`${imgKey && ART[imgKey] ? `<img class="evimg" src="${ART[imgKey]}" alt="">` : `<div class="art">${d.art}</div>`}<h2>${esc(d.title)}</h2><div class="body">${d.text(ev)}</div>${d.choices(ev).map((c, i) => `<button class="choice" data-act="choice" data-i="${i}"><b>${esc(c.label)}</b>${c.desc ? `<small>${esc(c.desc)}</small>` : ''}</button>`).join('')}`);
+    openModal(`${imgKey && ART[imgKey] ? `${d.silhouette ? '<div class="silwrap">' : ''}<img class="evimg${d.silhouette ? ' silhouette' : ''}" src="${ART[imgKey]}" alt="">${d.silhouette ? '</div>' : ''}` : `<div class="art">${d.art}</div>`}<h2>${esc(d.title)}</h2><div class="body">${d.text(ev)}</div>${d.choices(ev).map((c, i) => `<button class="choice" data-act="choice" data-i="${i}"><b>${esc(c.label)}</b>${c.desc ? `<small>${esc(c.desc)}</small>` : ''}</button>`).join('')}`);
     renderAll();
     return;
   }
@@ -553,6 +555,40 @@ function showNextModal() {
     openModal(`<div class="art">${T[0]}</div><h2>${o.win ? 'VICTORY: ' : ''}${T[1]}</h2><div class="body"><p>${T[2]}</p><p class="sub">Week ${o.turn} · ${G.stats.solved} cases solved · ${G.stats.recruited} recruited · ${G.stats.captured} villains captured · ${G.stats.deaths} heroes lost</p></div>
       ${o.type !== 'consumed' ? '<button class="choice" data-act="keepplaying"><b>Keep playing</b></button>' : ''}<button class="choice" data-act="newgame"><b>New campaign</b></button>`);
   }
+}
+
+// ---------- Comic showdown ----------
+function comicVillainArt(vid) {
+  const k = FIGHT_ART[vid] || (hasArt(vid) ? vid : null);
+  return hasArt(k) ? `<img src="${ART[k]}" alt="">` : `<div class="cpfallback">💀</div>`;
+}
+function comicHeroArt(id, big) {
+  const h = G.heroes[id]; if (!h) return '';
+  const fk = big && hasArt(heroFightKey(h)) ? heroFightKey(h) : null;
+  const full = fk || (hasArt(h.special) && h.special) || null;
+  if (full) return `<img src="${ART[full]}" alt="">`;
+  return `<div class="cpportrait">${portrait(h, big ? 150 : 96)}</div>`;
+}
+function renderComic(c) {
+  const panel = (p, i) => {
+    let art = '';
+    if (p.villain && p.heroes) art = `<div class="cpsplit">${comicVillainArt(p.villain)}${comicHeroArt(p.heroes[0], false)}</div>`;
+    else if (p.villain) art = comicVillainArt(p.villain);
+    else if (p.heroes && p.heroes.length > 1) art = `<div class="cpgroup">${p.heroes.map((id) => comicHeroArt(id, false)).join('')}</div>`;
+    else if (p.heroes) art = comicHeroArt(p.heroes[0], p.fight);
+    else art = `<div class="cpfallback cpend">${c.outcome === 'win' ? '★' : '…'}</div>`;
+    return `<div class="cpanel ${p.wide ? 'wide' : ''} ${p.mourn ? 'mourn' : ''} ${p.down ? 'down' : ''} ${p.hurt ? 'hurt' : ''}">
+      <div class="cpart">${art}</div>
+      ${p.caption ? `<div class="cpcap">${esc(p.caption)}</div>` : ''}
+      ${p.says ? `<div class="cpsay">${esc(p.says)}</div>` : ''}
+      ${p.sfx ? `<div class="cpsfx">${esc(p.sfx)}</div>` : ''}
+    </div>`;
+  };
+  const verdict = c.outcome === 'win' ? 'VICTORY' : c.outcome === 'partial' ? 'TO BE CONTINUED…' : 'DEFEAT';
+  return `<div class="comic"><div class="comichead"><span>${esc(G.org.name).toUpperCase()} · ISSUE #${c.no}</span><b>${esc(c.title)}</b></div>
+    <div class="comicgrid">${c.panels.map(panel).join('')}</div>
+    <div class="comicfoot"><span class="verdict ${c.outcome}">${verdict}</span><span class="num">Team ${c.tp} vs threat ${c.th}</span></div></div>
+    <button class="choice" data-act="choice" data-i="0"><b>Close the issue</b></button>`;
 }
 
 function showHelp() {

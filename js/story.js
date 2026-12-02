@@ -154,6 +154,17 @@ const EVENTS = {
     ],
   },
 
+  trailStart: {
+    art: '🔎', img: (ev) => ev.boss, silhouette: true, title: 'A Name Nobody Will Say',
+    text: (ev) => `<h3 style="margin:0 0 8px">${BOSSES[ev.boss].intro.title}</h3>${BOSSES[ev.boss].intro.text}<p><b>A trail case is now on your bulletin board.</b> Each link you solve reveals a clue and the next link. Let one expire and the trail goes cold: you lose a step, and the boss gets stronger.</p>`,
+    choices: () => [{ label: 'Follow the trail', desc: '', apply() {} }],
+  },
+  comic: {
+    art: '💥', title: 'Showdown',
+    text: () => '',
+    choices: () => [{ label: 'Close the issue', desc: '', apply() {} }],
+  },
+
   torment: {
     art: '😔', img: 'hope_torment', title: 'The Torment',
     text: () => `<p>Hope sits alone among the ruins and does not speak.</p>

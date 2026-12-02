@@ -380,6 +380,7 @@ function endTurn() {
   soldierProgram();
   economy();
   villainTick();
+  trailTick();
   orgsTick();
   councilTick();
   boardTick();
@@ -401,11 +402,15 @@ function resolveIncidents() {
     const ratio = (tp * roll) / th;
     const names = team.map((h) => h.alias.replace(/^Agent /, '')).concat(allies.map((oid) => `${G.orgs[oid].heroes[0] ? G.orgs[oid].heroes[0][0] : 'champion'} (${orgDef(oid).name})`)).join(', ');
     const outcome = ratio >= 1 ? 'win' : ratio >= 0.75 ? 'partial' : 'loss';
+    const before = team.map((h) => ({ id: h.id, alias: h.alias, inj: h.injury }));
     const lines = casualties(team, inc, tp, th, outcome);
+    const results = before.map((b) => ({ id: b.id, alias: b.alias, died: G.heroes[b.id].status === 'dead', injured: G.heroes[b.id].injury > b.inj }));
+    const comic = team.length && inc.villain && typeof COMIC_VILLAINS !== 'undefined' && COMIC_VILLAINS[inc.villain];
     allies.forEach((oid) => { G.orgs[oid].champCd = 4; });
     team.forEach((h) => { h.missions++; if (h.status === 'ok') gainXp(h, Math.round(clamp(15 + th / Math.max(1, team.length) / 10, 15, 90) * (outcome === 'win' ? 1 : 0.5))); });
     if (outcome === 'win') {
-      incidentSuccess(inc, team, names, lines, tp);
+      const extra = incidentSuccess(inc, team, names, lines, tp);
+      if (comic) G.pending.push({ id: 'comic', comic: buildComic(inc, team, results, outcome, tp, th, extra && extra.trim()) });
     } else if (outcome === 'partial') {
       inc.threat = Math.round(inc.threat * 0.6);
       log(`◐ ${inc.title}: ${names} held the line but couldn't finish it [${tp} vs ${th}]. Threat reduced to ${effThreat(inc)}. ${lines.join(' ')}`, 'warn');
@@ -413,6 +418,7 @@ function resolveIncidents() {
       G.org.approval = clamp(G.org.approval - 1, 0, 100);
       log(`✖ ${inc.title}: ${names} were beaten back [${tp} vs ${th}]. ${lines.join(' ')}`, 'bad');
     }
+    if (comic && outcome !== 'win') G.pending.push({ id: 'comic', comic: buildComic(inc, team, results, outcome, tp, th) });
     inc.allies = [];
   }
 }
@@ -475,6 +481,7 @@ function incidentSuccess(inc, team, names, lines, tp) {
   if (inc.lead) { const l = spawnLead('abnormal', { map: inc.map, region: inc.region, deadline: 3 }); if (l) { l.diff = Math.max(0, l.diff - 0.15); l.investigated = true; extra = ` The Offshoot is calm now, and might join you (see Recruitment).`; } }
   if (inc.seal) { extra = ' The seal is broken.'; G.pending.push({ id: 'viking' }); unlock('guardians'); }
   if (inc.kind === 'villain' && inc.villain) extra = ' ' + villainDefeated(inc.villain);
+  if (inc.trail) extra += trailAdvance(inc);
   if (inc.kind === 'rival' && inc.org) { const o = G.orgs[inc.org]; o.power = Math.round(o.power * 0.88); extra = ` ${orgDef(inc.org).name} lost ground.`; }
   if (inc.kind === 'raid' && inc.org) {
     const o = G.orgs[inc.org]; o.power = Math.round(o.power * 0.65); G.org.rp += 50; addInf(orgDef(inc.org).home, inc.org, -12); addInf(orgDef(inc.org).home, 'player', 8);
@@ -484,6 +491,7 @@ function incidentSuccess(inc, team, names, lines, tp) {
   if (inc.kind === 'coalition' && inc.org && G.orgs[inc.org]) { const o = G.orgs[inc.org]; o.loyalty = clamp(o.loyalty + 15, 0, 100); if (o.demand && o.demand.type === 'aid') o.demand = null; extra = ` ${orgDef(inc.org).name} won't forget this.`; }
   log(`✔ ${inc.title}: ${names} succeeded [${tp} vs ${th}]. +$${funds}M, +${appr} approval.${extra} ${lines.join(' ')}`, 'good');
   G.incidents = G.incidents.filter((i) => i !== inc);
+  return extra;
 }
 
 function villainDefeated(vid) {
@@ -514,6 +522,7 @@ function villainDefeated(vid) {
 
 function incidentExpired(inc) {
   G.stats.failed++;
+  if (inc.trail) { log(trailCold(inc), 'bad'); return; }
   const th = effThreat(inc);
   const sev = th > 300 * G.phase ? 2 : 1;
   let msg = `⌛ Nobody answered: ${inc.title}.`;
@@ -706,7 +715,7 @@ function villainTick() {
     if (st.status === 'fled' && G.turn >= st.returnTurn) spawnVillainIncident(vid);
   });
   if (rnd() < 0.3 + G.phase * 0.03) {
-    const dormant = Object.keys(G.villains).filter((vid) => G.villains[vid].status === 'dormant' && villainDef(vid) && villainDef(vid).phase <= G.phase && vid !== 'devourer' && !(villainDef(vid).phase === 7 && !G.flags.phase7Villains));
+    const dormant = Object.keys(G.villains).filter((vid) => G.villains[vid].status === 'dormant' && !isTrailControlled(vid) && villainDef(vid) && villainDef(vid).phase <= G.phase && vid !== 'devourer' && !(villainDef(vid).phase === 7 && !G.flags.phase7Villains));
     if (dormant.length) {
       const vid = pick(dormant);
       const inc = spawnVillainIncident(vid);
@@ -1177,7 +1186,7 @@ function prisonerAction(vid, act) {
 // Assigns idle heroes greedily to the board. Used by the "Auto-assign" button and the simulator.
 function autoAssign() {
   const idle = () => heroes().filter((h) => !h.assign && h.injury === 0);
-  const prio = { villain: 0, cosmic: 0, rival: 1, coalition: 1, alien: 1, disaster: 2, abnormal: 2, raid: 2, crime: 3, salvage: 4 };
+  const prio = { trail: 1, villain: 0, cosmic: 0, rival: 1, coalition: 1, alien: 1, disaster: 2, abnormal: 2, raid: 2, crime: 3, salvage: 4 };
   const incs = G.incidents.filter((i) => !incidentHeroes(i).length).sort((a, b) => (a.final ? -1 : 0) - (b.final ? -1 : 0) || a.deadline - b.deadline || prio[a.kind] - prio[b.kind]);
   let assigned = 0;
   for (const inc of incs) {
