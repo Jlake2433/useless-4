@@ -125,6 +125,8 @@ function act(name, d, el) {
     case 'wish': if (d.k === 'self') { confirmAsk('Ask Hope to wish for power for himself? This will crack his restraint, and Faith will break free or grow stronger.', 'Make the wish', () => { toast(hopeWish('self')); }); return; } msg = hopeWish(d.k); break;
     case 'codex': UI.codex = d.id; break;
     case 'profile': showProfile(d.kind, d.id); return;
+    case 'rank': if (d.r === 'director' && director()) { confirmAsk(`Replace ${director().alias} as Director with ${G.heroes[d.hero].alias}?`, 'Appoint', () => toast(promote(d.hero, 'director'))); return; } msg = promote(d.hero, d.r === 'none' ? null : d.r); break;
+    case 'role': msg = setRole(d.hero, d.r); break;
     case 'dismiss': confirmAsk(`Dismiss ${G.heroes[d.hero].alias}? They will leave for good.`, 'Dismiss', () => { G.heroes[d.hero].status = 'gone'; }); return;
     case 'endturn': {
       if (G.pending.length) { showNextModal(); return; }
@@ -283,8 +285,9 @@ function pickList(kind, target) {
     const on = h.assign && h.assign.kind === kind && h.assign.id === target.id;
     const reach = canReach(h, target.map, target.region);
     const busy = !on && heroBusy(h);
-    const dis = !reach || h.injury > 0;
-    const why = !reach ? 'out of range' : h.injury > 0 ? `injured ${h.injury}` : busy || '';
+    const blocked = kind === 'inc' && !canTake(h, target);
+    const dis = !reach || h.injury > 0 || blocked;
+    const why = h.rank === 'director' ? 'Director: stays at HQ' : blocked ? 'Champion: dangerous cases only' : !reach ? 'out of range' : h.injury > 0 ? `injured ${h.injury}` : busy || '';
     return `<button class="pickrow ${on ? 'on' : ''}" ${dis ? 'disabled' : ''} data-act="assign" data-hero="${h.id}" data-kind="${kind}" data-id="${target.id}">
       ${portrait(h, 26)}<span><b>${esc(h.alias)}</b> <span style="color:#7a6c52;font-size:11.5px">${HERO_TYPES[h.type].label}${why ? ' · ' + esc(why) : ''}</span></span><span class="pw">${on ? '✔ ' : ''}${heroPower(h)}</span></button>`;
   }).join('');
@@ -318,7 +321,7 @@ function incidentCard(inc) {
   const allies = coalition();
   return `<div class="case ${sel ? 'sel' : ''}" id="case-${inc.id}" ${sel ? '' : `data-act="sel" data-id="${inc.id}"`}>
     <div class="stripe" style="background:${KIND_COLOR[inc.kind]}"></div>
-    <div class="meta"><span>${KIND_META[inc.kind].icon} ${KIND_META[inc.kind].label}</span>${inc.trail ? `<span style="color:#7a1f1b">🔎 Trail link ${inc.step + 1} of ${BOSSES[inc.trail].steps.length}${inc.boss ? ': the boss' : ''}</span>` : ''}<span>${esc(where)}</span><span class="deadline ${inc.deadline <= 1 ? 'urgent' : ''}">⏳ ${inc.deadline} turn${inc.deadline === 1 ? '' : 's'} left</span></div>
+    <div class="meta"><span>${KIND_META[inc.kind].icon} ${KIND_META[inc.kind].label}</span>${isDangerous(inc) ? '<span style="color:#7a1f1b">⚡ Champions</span>' : '<span style="color:#2f5d8a">Field job</span>'}${inc.trail ? `<span style="color:#7a1f1b">🔎 Trail link ${inc.step + 1} of ${BOSSES[inc.trail].steps.length}${inc.boss ? ': the boss' : ''}</span>` : ''}<span>${esc(where)}</span><span class="deadline ${inc.deadline <= 1 ? 'urgent' : ''}">⏳ ${inc.deadline} turn${inc.deadline === 1 ? '' : 's'} left</span></div>
     ${hasArt(FIGHT_ART[inc.villain]) ? `<img class="fightbanner" src="${ART[FIGHT_ART[inc.villain]]}" alt="">` : ''}
     ${!hasArt(FIGHT_ART[inc.villain]) && inc.villain && VILLAIN_ART[inc.villain] && ART[VILLAIN_ART[inc.villain]] ? `<div class="row" style="flex-wrap:nowrap;align-items:center">${artImg(VILLAIN_ART[inc.villain], 52, 'border:2px solid #7a1f1b')}<h4 style="margin:4px 0">${esc(inc.title)}</h4></div>` : `<h4>${esc(inc.title)}</h4>`}
     ${v ? `<div class="bio">${esc(v.bio)} <button class="small ghost" data-act="profile" data-kind="villain" data-id="${inc.villain}">📁 Dossier</button></div>` : ''}${counterHint(inc)}
@@ -377,22 +380,48 @@ function heroCard(h) {
   const xpNeed = h.level * 60;
   const status = h.status === 'dead' ? `<span class="bad">💀 Killed in action, week ${h.died}${h.diedAt ? ': ' + esc(h.diedAt) : ''}</span>` : h.injury > 0 ? `<span class="warn">🩸 Injured: ${h.injury} turn${h.injury > 1 ? 's' : ''} (half power)</span>` : h.assign ? `<span class="good">${h.assign.kind === 'train' ? '🏋 Training' : '▸ ' + esc(heroBusy(h))}</span>` : '<span class="muted">No orders</span>';
   return `<div class="card hero"><span class="plink" data-act="profile" data-kind="hero" data-id="${h.id}" title="Origin and abilities">${portrait(h, 56)}</span><div style="min-width:0">
-    <div class="row" style="gap:6px"><span class="nm plink" data-act="profile" data-kind="hero" data-id="${h.id}" title="Origin and abilities">${esc(h.alias)}</span>${tierBadge(p)}<span class="sub">Lv ${h.level}</span></div>
+    <div class="row" style="gap:6px"><span class="nm plink" data-act="profile" data-kind="hero" data-id="${h.id}" title="Origin and abilities">${esc(h.alias)}</span>${rankBadge(h)}${tierBadge(p)}<span class="sub">Lv ${h.level}</span></div>
     <div class="sub">${esc(h.name)} · ${HERO_TYPES[h.type].icon} ${HERO_TYPES[h.type].label} · power <b class="num" style="color:var(--text)">${p}</b>${h.missions ? ` · ${h.missions} missions` : ''}</div>
     ${chips(h.traits)}${h.relic ? `<div class="sub" style="color:var(--gold)">⚔ ${esc(h.relic)}</div>` : ''}${h.status === 'ok' ? specialPanel(h) : ''}
     ${h.status !== 'dead' ? (h.level >= 10 ? '<div class="sub">Max level</div>' : `<div class="row" style="gap:6px;font-size:11px"><span class="muted">XP</span><div style="width:90px">${bar(h.xp, xpNeed, '#f0b43c')}</div><span class="num muted">${h.xp}/${xpNeed}</span></div>`) : ''}
     <div style="font-size:12.5px;margin-top:4px">${status}</div>
-    ${h.status === 'ok' ? `<div class="row" style="margin-top:6px"><button class="small" data-act="train" data-hero="${h.id}" ${G.fac.training < 1 ? 'disabled title="Build the Hero Wing"' : ''}>${h.assign && h.assign.kind === 'train' ? 'Stop training' : 'Train'}</button>${h.assign ? `<button class="small" data-act="unassign" data-hero="${h.id}">Clear orders</button>` : ''}<button class="small danger" data-act="dismiss" data-hero="${h.id}">Dismiss</button></div>` : ''}
+    ${h.status === 'ok' ? `<div class="row" style="margin-top:6px">${rankButtons(h)}${h.rank === 'director' ? '' : `<button class="small" data-act="train" data-hero="${h.id}" ${G.fac.training < 1 ? 'disabled title="Build the Hero Wing"' : ''}>${h.assign && h.assign.kind === 'train' ? 'Stop training' : 'Train'}</button>`}${h.assign ? `<button class="small" data-act="unassign" data-hero="${h.id}">Clear orders</button>` : ''}<button class="small danger" data-act="dismiss" data-hero="${h.id}">Dismiss</button></div>` : ''}
     <div class="sub" style="margin-top:4px;font-style:italic">${esc(h.bio)}</div>
   </div></div>`;
 }
+function rankBadge(h) {
+  if (h.rank === 'director') return '<span class="rk dir">★ Director</span>';
+  if (h.rank === 'captain') return '<span class="rk cap">Captain</span>';
+  return roleOf(h) === 'champion' ? '<span class="rk champ">Champion</span>' : '<span class="rk field">Field agent</span>';
+}
+function rankButtons(h) {
+  const b = [];
+  if (h.rank === 'director') b.push(`<button class="small" data-act="rank" data-hero="${h.id}" data-r="none">Step down</button>`);
+  else {
+    if (h.rank === 'captain') b.push(`<button class="small" data-act="rank" data-hero="${h.id}" data-r="none">Relieve of command</button>`);
+    else b.push(`<button class="small" data-act="rank" data-hero="${h.id}" data-r="captain" ${captains().length >= captainSlots() || (h.level < 2 && h.missions < 3) ? 'disabled' : ''} title="Needs level 2 or 3 missions. Slots: ${captains().length}/${captainSlots()}">🎖 Make Captain</button>`);
+    b.push(`<button class="small" data-act="rank" data-hero="${h.id}" data-r="director" ${h.level < 3 ? 'disabled' : ''} title="Needs level 3">★ Appoint Director</button>`);
+    if (roleOf(h) === 'champion') b.push(`<button class="small" data-act="role" data-hero="${h.id}" data-r="field">Send back to field</button>`);
+    else b.push(`<button class="small" data-act="role" data-hero="${h.id}" data-r="champion" ${canChampion(h) ? '' : 'disabled'} title="Agents need 110+ power">⚡ Make Champion</button>`);
+  }
+  return b.join('');
+}
+function rosterGroups(hs) {
+  const groups = [
+    ['Command', hs.filter((h) => h.rank)],
+    ['Champions', hs.filter((h) => !h.rank && roleOf(h) === 'champion')],
+    ['Field agents', hs.filter((h) => !h.rank && roleOf(h) !== 'champion')],
+  ];
+  return groups.map(([t, list]) => `<h4 class="rgrp">${t} · ${list.length}${t === 'Command' ? ` <span class="sub">(Director ${director() ? 1 : 0}/1, Captains ${captains().length}/${captainSlots()})</span>` : ''}</h4>${list.map(heroCard).join('') || `<p class="sub">${t === 'Command' ? 'Nobody yet. Promote a Captain from the cards below.' : 'None.'}</p>`}`).join('');
+}
+
 function panelRoster() {
   const hs = heroes().sort((a, b) => heroPower(b) - heroPower(a));
   const total = hs.reduce((s, h) => s + heroPower(h), 0);
   const dead = fallen();
   return `<div class="sec"><h3>Roster · ${hs.length}/${rosterCap()} · total power ${total}</h3>
-    <p class="sub">Assign people to cases from the Bulletin and Recruit boards. Anyone without a mission can train if you've built the Hero Wing.</p>
-    ${hs.map(heroCard).join('')}</div>
+    <p class="sub"><b>Field agents</b> take any case. <b>Champions</b>, your real superpowered heroes, only take dangerous ones: villains, rival strikes, cosmic threats and anything with a threat of 300+. <b>Captains</b> give their team +15% power and fewer casualties. The <b>Director</b> runs things from HQ: +1 mission per turn, +3 influence and better recruiting.</p>
+    ${rosterGroups(hs)}</div>
     ${dead.length ? `<div class="sec"><h3>Memorial wall · ${dead.length}</h3>${dead.map(heroCard).join('')}</div>` : ''}`;
 }
 
@@ -580,7 +609,7 @@ function showProfile(kind, id) {
     abilities = P ? P.abilities : [];
     traits = h.traits;
     if (kind === 'hero') {
-      record = [['Level', h.level], ['Missions', h.missions], ['Joined', `week ${h.joined}`], ['Status', h.status === 'dead' ? `Killed in action, week ${h.died}${h.diedAt ? ': ' + esc(h.diedAt) : ''}` : h.injury ? `Injured (${h.injury} turns)` : 'Active']];
+      record = [['Position', h.rank === 'director' ? 'Director' : h.rank === 'captain' ? 'Captain (field leader)' : roleOf(h) === 'champion' ? 'Champion' : 'Field agent'], ['Level', h.level], ['Missions', h.missions], ['Joined', `week ${h.joined}`], ['Status', h.status === 'dead' ? `Killed in action, week ${h.died}${h.diedAt ? ': ' + esc(h.diedAt) : ''}` : h.injury ? `Injured (${h.injury} turns)` : 'Active']];
       if (h.relic) record.push(['Relic', esc(h.relic)]);
       if (h.ascended) record.push(['Form', 'Ascended']);
     } else record = [['Status', 'Not yet recruited']];

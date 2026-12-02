@@ -26,6 +26,8 @@ The cosmic story, characters and hierarchy (God, the Divine Sweat, Prime and Cor
 - **Death:** losing (or winning while badly outmatched) can injure or kill heroes. Prime-tier heroes (1200+ power) can't die, except fragile Hope.
 - **Managing power:** budget depends on Approval (the public) and Oversight (Congress). At 0 Oversight you're shut down, and you can choose to go dark and keep fighting.
 - **Base and R&D:** Hero Wing, R&D Lab, Medical Bay, Beacon Array, Containment, Hangar, Quarters and Command Center, plus a 19-project research tree from Tactical Doctrine to the Faith Surge Protocol.
+- **Ranks and roles:** appoint one **Director** (stays at HQ: +1 mission per turn, +3 influence, better recruiting) and up to three **Captains** (field leaders: +15% team power, fewer casualties). **Field agents** take any case; **Champions**, your superpowered heroes, only take dangerous ones.
+- **Backstories:** every agent, super soldier and Offshoot gets a generated career history (special forces tours, SWAT, the President's detail, CIA, intelligence families) shown in their dossier.
 - **Boss trails:** powerful bosses never appear at random. You uncover a chain of their people (crews, money men, lieutenants) one link at a time, each revealing a clue. Let a link expire and the trail goes cold: you drop a step and the boss gets stronger. Pinstripe's trail runs through Grudge; Baron Kessel's runs through Serpentine.
 - **Comic showdowns:** boss fights and fights against major cosmic beings play out as a short comic page built from what actually happened: who you sent, who got hurt, who landed the final blow, and who didn't come home.
 - **Politics:** world influence, field offices, coalitions (allies lend champions and vote with you, but they make demands and will betray you if ignored), smear campaigns, raids, and World Council resolutions.
@@ -36,6 +38,7 @@ The cosmic story, characters and hierarchy (God, the Divine Sweat, Prime and Cor
 - `js/engine.js`: rules and turn resolution
 - `js/story.js`: campaign events
 - `js/bosses.js`: boss trails and comic showdowns
+- `js/backstory.js`: generated career backstories
 - `js/profiles.js`: character dossiers (origin stories and abilities)
 - `js/codex.js`: in-game lore entries for the cosmic hierarchy
 - `js/ui.js`: interface

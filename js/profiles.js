@@ -134,6 +134,10 @@ const PROFILES = {
 
 // ---------- Generated origins for everyone else ----------
 function genericOrigin(h) {
+  if (h.backstory && h.backstory.length) {
+    const when = `Joined ${G.org.name} in week ${h.joined}${h.origin ? `, recruited in ${h.origin}` : ''}.`;
+    return h.type === 'abnormal' ? h.backstory.concat([when]) : h.backstory.concat(h.joined ? [when] : []);
+  }
   const org = G.org.name;
   const when = `Joined ${org} in week ${h.joined}${h.origin ? `, recruited in ${h.origin}` : ''}.`;
   switch (h.type) {

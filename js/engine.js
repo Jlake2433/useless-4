@@ -67,9 +67,12 @@ function addHero(d) {
     id, type: d.type, alias: d.alias, name: d.name || '', power: d.power, traits: d.traits || [], bio: d.bio || '',
     level: d.level || 1, xp: 0, injury: 0, status: 'ok', assign: null, missions: 0, kills: 0, joined: G.turn, origin: d.origin || '',
     special: d.special || null, fragile: !!d.fragile, relic: null,
+    role: d.role || defaultRole(d.type), rank: null,
+    backstory: d.backstory || START_BACKSTORIES[d.alias] || makeBackstory(d.type, d.alias, d.path, d.bio),
   };
   return G.heroes[id];
 }
+
 const heroes = () => Object.values(G.heroes).filter((h) => h.status === 'ok');
 const fallen = () => Object.values(G.heroes).filter((h) => h.status === 'dead');
 const rosterCap = () => ROSTER_CAP[G.fac.quarters];
@@ -93,6 +96,40 @@ function heroPower(h) {
 function tierOf(p) { let t = 0; TIERS.forEach((x, i) => { if (p >= x.min) t = i; }); return t; }
 const tierName = (p) => TIERS[tierOf(p)].name;
 function canDie(h) { if (h.fragile) return true; return tierOf(heroPower(h) / (h.injury ? 0.5 : 1)) < 4; }
+// ---------------- Roles & ranks ----------------
+// Field agents take any case. Champions (real superpowered heroes) only take dangerous ones.
+// One Director runs operations from HQ; Captains lead teams in the field.
+function defaultRole(type) { return type === 'abnormal' || type === 'galactic' ? 'champion' : 'field'; }
+const roleOf = (h) => h.role || defaultRole(h.type);
+const DANGEROUS_KINDS = ['villain', 'cosmic', 'alien', 'rival', 'raid', 'coalition'];
+function isDangerous(inc) { return DANGEROUS_KINDS.includes(inc.kind) || effThreat(inc) >= 300; }
+const director = () => heroes().find((h) => h.rank === 'director');
+const captains = () => heroes().filter((h) => h.rank === 'captain');
+const captainSlots = () => 1 + (G.fac.command >= 2 ? 1 : 0) + (G.fac.command >= 3 ? 1 : 0);
+function canChampion(h) { return h.type !== 'agent' || heroPower(h) >= 110; }
+function canTake(h, inc) { if (h.rank === 'director') return false; return roleOf(h) !== 'champion' || isDangerous(inc); }
+function setRole(hid, role) {
+  const h = G.heroes[hid]; if (!h) return 'Unavailable.';
+  if (role === 'champion' && !canChampion(h)) return `${h.alias} needs at least 110 power (B-List) to be a Champion.`;
+  h.role = role; if (h.assign && h.assign.kind === 'inc') { const inc = G.incidents.find((i) => i.id === h.assign.id); if (inc && !canTake(h, inc)) h.assign = null; }
+  return role === 'champion' ? `${h.alias} is now a Champion: dangerous cases only.` : `${h.alias} is back in the field as an agent.`;
+}
+function promote(hid, rank) {
+  const h = G.heroes[hid]; if (!h || h.status !== 'ok') return 'Unavailable.';
+  if (rank === null) { const was = h.rank; h.rank = null; return was ? `${h.alias} stepped down.` : ''; }
+  if (rank === 'captain') {
+    if (h.level < 2 && h.missions < 3) return 'Captains need level 2 or 3 missions of experience.';
+    if (captains().length >= captainSlots()) return `All ${captainSlots()} captain slots are filled. Upgrade the Command Center for more.`;
+    h.rank = 'captain'; log(`🎖 ${h.alias} was promoted to Captain.`, 'good'); return `${h.alias} is now a Captain.`;
+  }
+  if (rank === 'director') {
+    if (h.level < 3) return 'The Director needs level 3 or higher.';
+    const old = director(); if (old) old.rank = null;
+    h.rank = 'director'; h.assign = null; log(`🏛 ${h.alias} was appointed Director of ${G.org.name}.`, 'good');
+    return `${h.alias} now runs ${G.org.name} from HQ.`;
+  }
+}
+
 const findSpecial = (sp) => heroes().find((h) => h.special === sp);
 function unlock(...ids) { G.codex = G.codex || []; ids.forEach((id) => { if (!G.codex.includes(id)) { G.codex.push(id); if (G.turn > 1 && CODEX[id]) log(`📜 Codex entry unlocked: ${CODEX[id].title}.`, 'story'); } }); }
 
@@ -118,6 +155,7 @@ function teamPower(team, inc) {
   if (!team.length && !allies.length) return 0;
   let mult = 1;
   if (team.some((h) => h.traits.includes('Leader'))) mult += 0.1;
+  if (team.some((h) => h.rank === 'captain')) mult += 0.15;
   if (team.some((h) => h.traits.includes('Tactician'))) mult += inc.kind === 'crime' ? 0.18 : 0.08;
   if (team.some((h) => h.traits.includes('Speedster'))) mult += 0.05;
   const th = effThreat(inc);
@@ -151,7 +189,7 @@ function activeMissions() {
   heroes().forEach((h) => { if (h.assign && h.assign.kind !== 'train') ids.add(h.assign.kind + h.assign.id); });
   return ids.size;
 }
-const missionCap = () => MISSIONS_BY_CMD[G.fac.command] + (G.phase >= 6 ? 2 : 0);
+const missionCap = () => MISSIONS_BY_CMD[G.fac.command] + (G.phase >= 6 ? 2 : 0) + (G && director() ? 1 : 0);
 
 function regionsFor(map) {
   if (map === 'us') return Object.keys(US_REGIONS);
@@ -211,10 +249,10 @@ function spawnLead(kind, opts = {}) {
   let cand, title, diff = 0.1, intel = 1, unstable = false;
   if (kind === 'agent') {
     const fn = pick(NAMES.first), ln = pick(NAMES.last);
-    const roles = [['Ex-special forces operator', 'Tactician', 28], ['Disgraced detective with a talent for tracking', 'Tactician', 22], ['Combat engineer leaving the Army', 'Tech', 24], ['Olympic decathlete turned bodyguard', 'Speedster', 26], ['Hostage negotiator burned out on politics', 'Charismatic', 18]];
+    const roles = [['Ex-special forces operator', 'Tactician', 28, 'sof'], ['Disgraced detective with a talent for tracking', 'Tactician', 22, 'police'], ['Combat engineer leaving the Army', 'Tech', 24, 'engineer'], ['Retired CIA case officer', 'Tactician', 22, 'cia'], ['Former Secret Service agent from the President\'s detail', 'Tank', 24, 'secret'], ['Legacy recruit from an intelligence family', 'Tactician', 20, 'legacy'], ['Veteran U.S. Marshal', 'Tactician', 24, 'marshal'], ['Olympic decathlete turned bodyguard', 'Speedster', 26], ['Hostage negotiator burned out on politics', 'Charismatic', 18]];
     const r = pick(roles);
     region = region || pickRegion('us');
-    cand = { type: 'agent', alias: `Agent ${fn} ${ln}`, name: r[0].split(' ').slice(0, 2).join(' '), power: rint(r[2] - 4, r[2] + 6) * (G.phase >= 3 ? 1.5 : 1), traits: [r[1]], bio: `${r[0]}, recently seen in ${cityOf('us', region)}.` };
+    cand = { type: 'agent', alias: `Agent ${fn} ${ln}`, name: r[0].split(' ').slice(0, 2).join(' '), power: rint(r[2] - 4, r[2] + 6) * (G.phase >= 3 ? 1.5 : 1), traits: [r[1]], path: r[3] || (r[1] === 'Speedster' ? 'athlete' : 'negotiator'), bio: `${r[0]}, recently seen in ${cityOf('us', region)}.` };
     title = `${r[0]} looking for work in ${cityOf('us', region)}`;
     diff = 0.05;
   } else if (kind === 'abnormal') {
@@ -248,6 +286,7 @@ function spawnLead(kind, opts = {}) {
   } else if (kind === 'special') {
     cand = opts.cand; title = opts.title; map = opts.map; region = opts.region; diff = opts.diff || 0.2; intel = opts.intel || 2;
   }
+  if (cand && !cand.backstory) cand.backstory = makeBackstory(cand.type, cand.alias, cand.path, cand.bio);
   const lead = { id: nid('l'), kind, map, region, title, cand, diff, intel, deadline: opts.deadline || rint(3, 5), investigated: kind === 'agent' || kind === 'galactic' || !!opts.investigated, unstable, contested: opts.contested || null, fundsCost: opts.fundsCost || 0, spawned: G.turn };
   G.leads.push(lead);
   return lead;
@@ -255,7 +294,7 @@ function spawnLead(kind, opts = {}) {
 
 function recruitChance(lead, team) {
   if (!team.length) return 0;
-  let ch = 0.55 - lead.diff + (G.org.approval - 50) / 300 + (team.length - 1) * 0.08;
+  let ch = 0.55 - lead.diff + (G.org.approval - 50) / 300 + (team.length - 1) * 0.08 + (director() ? 0.08 : 0);
   team.forEach((h) => {
     if (h.traits.includes('Psychic')) ch += 0.2;
     if (h.traits.includes('Charismatic')) ch += 0.15;
@@ -274,9 +313,11 @@ function assignHero(hid, kind, id) {
   const h = G.heroes[hid];
   if (!h || h.status !== 'ok') return 'Unavailable.';
   if (kind === null) { h.assign = null; return null; }
+  if (h.rank === 'director') return 'The Director runs operations from HQ and does not go into the field.';
   if (kind === 'train') { if (G.fac.training < 1) return 'Build the Hero Wing first.'; h.assign = { kind: 'train' }; return null; }
   const target = kind === 'inc' ? G.incidents.find((i) => i.id === id) : G.leads.find((l) => l.id === id);
   if (!target) return 'That board item is gone.';
+  if (kind === 'inc' && !canTake(h, target)) return `${h.alias} is a Champion. Champions only take dangerous cases; leave this one to field agents.`;
   if (!canReach(h, target.map, target.region)) return target.map === 'world' ? 'You need a Hangar to deploy overseas.' : 'You cannot reach that far yet.';
   const already = (kind === 'inc' ? incidentHeroes(target) : leadHeroes(target)).length > 0;
   const was = h.assign;
@@ -319,7 +360,7 @@ function hireAgent() {
   if (G.org.funds < cost) return `Need $${cost}M.`;
   G.org.funds -= cost;
   const t = rnd() < 0.3 ? [pick(['Tech', 'Tactician', 'Speedster'])] : [];
-  const h = addHero({ type: 'agent', alias: `Agent ${pick(NAMES.first)} ${pick(NAMES.last)}`, name: 'Field agent', power: rint(14, 24), traits: t, bio: 'Graduated top of the academy class.' });
+  const h = addHero({ type: 'agent', alias: `Agent ${pick(NAMES.first)} ${pick(NAMES.last)}`, name: 'Field agent', power: rint(14, 24), traits: t, bio: 'Hired off the federal academy shortlist.' });
   return `${h.alias} joins the team.`;
 }
 function soldierCost() { return has('serum3') ? 30 : has('serum2') ? 20 : 12; }
@@ -437,10 +478,12 @@ function casualties(team, inc, tp, th, outcome) {
     if (canDie(h) && !nonLethal) {
       deathP = HERO_TYPES[h.type].death * personal * medMod * (outcome === 'win' ? 0.06 : outcome === 'partial' ? 0.2 : 0.4);
       if (h.traits.includes('Tank')) deathP *= 0.5;
+      if (roleOf(h) === 'field' && h.type === 'agent' && isDangerous(inc)) deathP *= 1.4;
       if (h.traits.includes('Phaser')) deathP *= 0.1;
       if (h.fragile) deathP = Math.max(deathP, 0.25 * personal * medMod * (outcome === 'win' ? 0.2 : 1));
     }
     if (healer) injP *= 0.5;
+    if (team.some((x) => x.rank === 'captain')) { injP *= 0.75; deathP *= 0.75; }
     if (speed) injP *= 0.75;
     if (h.traits.includes('Tank')) injP *= 0.5;
     if (rnd() < deathP) { killHero(h, inc); lines.push(`💀 ${h.alias} was killed.`); return; }
@@ -451,7 +494,7 @@ function casualties(team, inc, tp, th, outcome) {
 }
 
 function killHero(h, inc) {
-  h.status = 'dead'; h.assign = null; h.died = G.turn; h.diedAt = inc ? inc.title : '';
+  h.status = 'dead'; h.assign = null; h.died = G.turn; if (h.rank === 'captain') log(`🎖 Captain ${h.alias} fell leading the team.`, 'bad'); h.rank = null; h.diedAt = inc ? inc.title : '';
   G.stats.deaths++;
   G.org.approval = clamp(G.org.approval - 1, 0, 100);
   G.org.oversight = clamp(G.org.oversight - (h.type === 'agent' ? 1 : 2), 0, 100);
@@ -673,7 +716,7 @@ function income() {
   if (G.phase >= 4) funds += share('player') * 0.5;
   if (G.flags.dark) funds *= 0.6;
   const upkeep = heroes().reduce((s, h) => s + HERO_TYPES[h.type].upkeep, 0) + Object.values(G.fac).reduce((s, l) => s + l, 0) * 0.6 + G.offices.length * 0.5;
-  const influence = 1 + [0, 0, 2, 4][G.fac.command] + Math.floor(o.approval / 25) + coalition().length + G.offices.length * 0.5;
+  const influence = 1 + (director() ? 3 : 0) + [0, 0, 2, 4][G.fac.command] + Math.floor(o.approval / 25) + coalition().length + G.offices.length * 0.5;
   const intel = 1 + (has('forensics') ? 1 : 0) + G.fac.beacon * 2 + (has('counterintel') ? 2 : 0);
   return { funds: Math.round(funds), upkeep: Math.round(upkeep), net: Math.round(funds - upkeep), influence: Math.round(influence), intel, rp: rpIncome() };
 }
@@ -1185,13 +1228,13 @@ function prisonerAction(vid, act) {
 // ---------------- Advisor / auto-assign ----------------
 // Assigns idle heroes greedily to the board. Used by the "Auto-assign" button and the simulator.
 function autoAssign() {
-  const idle = () => heroes().filter((h) => !h.assign && h.injury === 0);
+  const idle = () => heroes().filter((h) => !h.assign && h.injury === 0 && h.rank !== 'director');
   const prio = { trail: 1, villain: 0, cosmic: 0, rival: 1, coalition: 1, alien: 1, disaster: 2, abnormal: 2, raid: 2, crime: 3, salvage: 4 };
   const incs = G.incidents.filter((i) => !incidentHeroes(i).length).sort((a, b) => (a.final ? -1 : 0) - (b.final ? -1 : 0) || a.deadline - b.deadline || prio[a.kind] - prio[b.kind]);
   let assigned = 0;
   for (const inc of incs) {
     if (activeMissions() >= missionCap()) break;
-    const pool = idle().filter((h) => canReach(h, inc.map, inc.region)).sort((a, b) => heroPower(b) - heroPower(a));
+    const pool = idle().filter((h) => canReach(h, inc.map, inc.region) && canTake(h, inc)).sort((a, b) => (isDangerous(inc) ? 0 : (roleOf(a) === 'champion') - (roleOf(b) === 'champion')) || heroPower(b) - heroPower(a));
     const th = effThreat(inc);
     const team = [];
     for (const h of pool) { if (successChance(teamPower(team, inc), th) >= 0.8) break; team.push(h); }

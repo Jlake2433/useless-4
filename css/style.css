@@ -161,6 +161,12 @@ h1, h2, h3, h4 { font-family: var(--f-display); font-weight: 600; letter-spacing
 .codexart { display: flex; gap: 8px; margin-bottom: 12px; }
 #modalbox:has(.dossier) { max-width: 880px; }
 .plink { cursor: pointer; }
+.rk { font-size: 10.5px; padding: 1px 6px; border-radius: 3px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.rk.dir { background: var(--gold); color: var(--gold-ink); }
+.rk.cap { background: #14532d; color: #bbf7d0; }
+.rk.champ { background: #6b21a8; color: #f3e8ff; }
+.rk.field { background: #334155; color: #cbd5e1; }
+.rgrp { font-size: 14px; letter-spacing: .06em; text-transform: uppercase; margin: 14px 0 8px; color: var(--text); }
 .nm.plink:hover, b.plink:hover { text-decoration: underline; text-decoration-color: var(--gold); }
 span.plink:hover svg, span.plink:hover img { outline: 2px solid var(--gold); border-radius: 50%; }
 .dossier { display: grid; grid-template-columns: 240px 1fr; gap: 18px; }
