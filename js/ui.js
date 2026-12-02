@@ -124,6 +124,7 @@ function act(name, d, el) {
     case 'erase': confirmAsk('Have Mercy erase this case from reality? Each erasure takes a piece of who she is.', 'Erase it', () => toast(mercyErase(d.id))); return;
     case 'wish': if (d.k === 'self') { confirmAsk('Ask Hope to wish for power for himself? This will crack his restraint, and Faith will break free or grow stronger.', 'Make the wish', () => { toast(hopeWish('self')); }); return; } msg = hopeWish(d.k); break;
     case 'codex': UI.codex = d.id; break;
+    case 'profile': showProfile(d.kind, d.id); return;
     case 'dismiss': confirmAsk(`Dismiss ${G.heroes[d.hero].alias}? They will leave for good.`, 'Dismiss', () => { G.heroes[d.hero].status = 'gone'; }); return;
     case 'endturn': {
       if (G.pending.length) { showNextModal(); return; }
@@ -320,10 +321,10 @@ function incidentCard(inc) {
     <div class="meta"><span>${KIND_META[inc.kind].icon} ${KIND_META[inc.kind].label}</span>${inc.trail ? `<span style="color:#7a1f1b">🔎 Trail link ${inc.step + 1} of ${BOSSES[inc.trail].steps.length}${inc.boss ? ': the boss' : ''}</span>` : ''}<span>${esc(where)}</span><span class="deadline ${inc.deadline <= 1 ? 'urgent' : ''}">⏳ ${inc.deadline} turn${inc.deadline === 1 ? '' : 's'} left</span></div>
     ${hasArt(FIGHT_ART[inc.villain]) ? `<img class="fightbanner" src="${ART[FIGHT_ART[inc.villain]]}" alt="">` : ''}
     ${!hasArt(FIGHT_ART[inc.villain]) && inc.villain && VILLAIN_ART[inc.villain] && ART[VILLAIN_ART[inc.villain]] ? `<div class="row" style="flex-wrap:nowrap;align-items:center">${artImg(VILLAIN_ART[inc.villain], 52, 'border:2px solid #7a1f1b')}<h4 style="margin:4px 0">${esc(inc.title)}</h4></div>` : `<h4>${esc(inc.title)}</h4>`}
-    ${v ? `<div class="bio">${esc(v.bio)}</div>` : ''}${counterHint(inc)}
+    ${v ? `<div class="bio">${esc(v.bio)} <button class="small ghost" data-act="profile" data-kind="villain" data-id="${inc.villain}">📁 Dossier</button></div>` : ''}${counterHint(inc)}
     <div class="nums"><span>Threat <b>${th}</b> ${inc.reality && !has('anchor') ? '<span title="Fed by stolen belief: research Belief Shielding" style="color:#b3261e">×3 belief</span>' : ''}</span><span>Team <b>${tp}</b></span>${oddsStamp(team.length || (inc.allies || []).length ? ch : 0)}<span style="color:#6b5d45">Reward ${reward}</span></div>
     ${team.some((h) => hasArt(heroFightKey(h))) ? `<div class="fightstrip">${team.filter((h) => hasArt(heroFightKey(h))).map((h) => `<img src="${ART[heroFightKey(h)]}" alt="${esc(h.alias)}" title="${esc(h.alias)}">`).join('')}</div>` : ''}
-    ${team.length || (inc.allies || []).length ? `<div class="teamchips">${team.map((h) => `<span class="tchip">${portrait(h, 18)}${esc(h.alias)}</span>`).join('')}${(inc.allies || []).map((o) => `<span class="tchip">🤝 ${esc(orgDef(o).name)} +${allyChampionPower(o)}</span>`).join('')}</div>` : ''}
+    ${team.length || (inc.allies || []).length ? `<div class="teamchips">${team.map((h) => `<span class="tchip plink" data-act="profile" data-kind="hero" data-id="${h.id}" title="Origin and abilities">${portrait(h, 18)}${esc(h.alias)}</span>`).join('')}${(inc.allies || []).map((o) => `<span class="tchip">🤝 ${esc(orgDef(o).name)} +${allyChampionPower(o)}</span>`).join('')}</div>` : ''}
     ${sel ? `<div class="pick">
       <div class="row" style="justify-content:space-between"><b style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Choose your team</b><button class="small ghost" data-act="sel" data-id="${inc.id}">Done</button></div>
       ${pickList('inc', inc)}
@@ -349,12 +350,12 @@ function panelRecruit() {
       <div class="stripe" style="background:#f0b43c"></div>
       <div class="meta"><span>★ ${HERO_TYPES[c.type].label}</span><span>${esc(where)}</span><span class="deadline ${l.deadline <= 1 ? 'urgent' : ''}">⏳ ${l.deadline} turn${l.deadline === 1 ? '' : 's'}</span>${l.contested ? `<span style="color:#b3261e">${esc(orgDef(l.contested).name)} is after them too</span>` : ''}</div>
       <h4>${esc(l.title)}</h4>
-      <div class="row" style="align-items:flex-start">${portrait({ ...c, id: l.id, status: 'ok', level: 1, injury: 0 }, 44)}<div style="flex:1;min-width:0">
-        <b>${known ? esc(c.alias) : 'Unknown subject'}</b> · power <b class="num">${pw}</b> ${known ? tierBadge(c.power * typeMult(c.type)) : ''}
+      <div class="row" style="align-items:flex-start"><span ${known ? `class="plink" data-act="profile" data-kind="lead" data-id="${l.id}" title="Origin and abilities"` : ''}>${portrait({ ...c, id: l.id, status: 'ok', level: 1, injury: 0 }, 44)}</span><div style="flex:1;min-width:0">
+        <b ${known ? `class="plink" data-act="profile" data-kind="lead" data-id="${l.id}"` : ''}>${known ? esc(c.alias) : 'Unknown subject'}</b> · power <b class="num">${pw}</b> ${known ? tierBadge(c.power * typeMult(c.type)) : ''}
         ${known ? chips(c.traits) : '<div class="bio">Run a background check to learn more.</div>'}
         <div class="bio">${esc(c.bio)}</div></div></div>
       <div class="nums"><span>Costs <b>${l.fundsCost ? fmtM(l.fundsCost) : l.intel + ' intel'}</b></span>${oddsStamp(team.length ? ch : 0).replace('win', 'yes')}${!known ? `<button class="small ghost" data-act="investigate" data-id="${l.id}">Background check (1 intel)</button>` : ''}${l.unstable && known ? '<span style="color:#b3261e">Unstable: ignore them and they may turn</span>' : ''}</div>
-      ${team.length ? `<div class="teamchips">${team.map((h) => `<span class="tchip">${portrait(h, 18)}${esc(h.alias)}</span>`).join('')}</div>` : ''}
+      ${team.length ? `<div class="teamchips">${team.map((h) => `<span class="tchip plink" data-act="profile" data-kind="hero" data-id="${h.id}" title="Origin and abilities">${portrait(h, 18)}${esc(h.alias)}</span>`).join('')}</div>` : ''}
       ${sel ? `<div class="pick"><div class="row" style="justify-content:space-between"><b style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Who makes the approach?</b><button class="small ghost" data-act="sel" data-id="${l.id}">Done</button></div>
         ${pickList('lead', l)}<div style="font-size:12px;color:#6b5d45">Psychic and Charismatic heroes are best at this. Offshoots trust other Offshoots.</div></div>` : ''}
     </div>`;
@@ -375,8 +376,8 @@ function heroCard(h) {
   const p = heroPower(h);
   const xpNeed = h.level * 60;
   const status = h.status === 'dead' ? `<span class="bad">💀 Killed in action, week ${h.died}${h.diedAt ? ': ' + esc(h.diedAt) : ''}</span>` : h.injury > 0 ? `<span class="warn">🩸 Injured: ${h.injury} turn${h.injury > 1 ? 's' : ''} (half power)</span>` : h.assign ? `<span class="good">${h.assign.kind === 'train' ? '🏋 Training' : '▸ ' + esc(heroBusy(h))}</span>` : '<span class="muted">No orders</span>';
-  return `<div class="card hero">${portrait(h, 56)}<div style="min-width:0">
-    <div class="row" style="gap:6px"><span class="nm">${esc(h.alias)}</span>${tierBadge(p)}<span class="sub">Lv ${h.level}</span></div>
+  return `<div class="card hero"><span class="plink" data-act="profile" data-kind="hero" data-id="${h.id}" title="Origin and abilities">${portrait(h, 56)}</span><div style="min-width:0">
+    <div class="row" style="gap:6px"><span class="nm plink" data-act="profile" data-kind="hero" data-id="${h.id}" title="Origin and abilities">${esc(h.alias)}</span>${tierBadge(p)}<span class="sub">Lv ${h.level}</span></div>
     <div class="sub">${esc(h.name)} · ${HERO_TYPES[h.type].icon} ${HERO_TYPES[h.type].label} · power <b class="num" style="color:var(--text)">${p}</b>${h.missions ? ` · ${h.missions} missions` : ''}</div>
     ${chips(h.traits)}${h.relic ? `<div class="sub" style="color:var(--gold)">⚔ ${esc(h.relic)}</div>` : ''}${h.status === 'ok' ? specialPanel(h) : ''}
     ${h.status !== 'dead' ? (h.level >= 10 ? '<div class="sub">Max level</div>' : `<div class="row" style="gap:6px;font-size:11px"><span class="muted">XP</span><div style="width:90px">${bar(h.xp, xpNeed, '#f0b43c')}</div><span class="num muted">${h.xp}/${xpNeed}</span></div>`) : ''}
@@ -408,7 +409,7 @@ function panelBase() {
       <div style="text-align:right">${b ? `<span class="warn">🏗 ${b.left} turn${b.left > 1 ? 's' : ''}</span>` : c ? `<button class="small ${err ? '' : 'primary'}" data-act="build" data-id="${id}" ${err ? `disabled title="${esc(err)}"` : ''}>${lvl ? 'Upgrade' : 'Build'} ${fmtM(c.cost)}</button><div class="sub">${c.time} turns</div>${err && !err.startsWith('Need $') ? `<div class="sub" style="max-width:130px">${esc(err)}</div>` : ''}` : '<span class="good">MAX</span>'}</div></div>`;
   }).join('');
   const cap = CONTAIN_CAP[G.fac.containment];
-  const pris = G.prisoners.map((p) => { const v = villainDef(p.vid), st = G.villains[p.vid]; return `<div class="card" style="margin-top:8px"><b>${esc(v.alias)}</b> <span class="sub">power ${st.power} · held ${G.turn - p.since} turns</span><div class="sub">${esc(v.bio)}</div>
+  const pris = G.prisoners.map((p) => { const v = villainDef(p.vid), st = G.villains[p.vid]; return `<div class="card" style="margin-top:8px"><b class="plink" data-act="profile" data-kind="villain" data-id="${p.vid}">${esc(v.alias)}</b> <span class="sub">power ${st.power} · held ${G.turn - p.since} turns</span><div class="sub">${esc(v.bio)}</div>
     <div class="row" style="margin-top:6px"><button class="small" data-act="prisoner" data-id="${p.vid}" data-op="reform">Attempt to reform (2 intel)</button><button class="small" data-act="prisoner" data-id="${p.vid}" data-op="transfer">Transfer to supermax (+2 oversight)</button></div></div>`; }).join('');
   return `<div class="sec"><h3>Headquarters · ${esc(G.org.name)}</h3><p class="sub">Up to two construction projects at a time. Upkeep grows with every level you build.</p>${facs}</div>
     <div class="sec"><h3>Containment · ${G.prisoners.length}/${cap}</h3>${cap ? '' : '<p class="sub">Without Containment, defeated villains escape and come back stronger.</p>'}${!has('suppress') && cap ? '<p class="sub">You can only hold street-level and enhanced villains until you research Power Suppression Fields.</p>' : ''}${pris || (cap ? '<p class="sub">Empty.</p>' : '')}</div>`;
@@ -555,6 +556,61 @@ function showNextModal() {
     openModal(`<div class="art">${T[0]}</div><h2>${o.win ? 'VICTORY: ' : ''}${T[1]}</h2><div class="body"><p>${T[2]}</p><p class="sub">Week ${o.turn} · ${G.stats.solved} cases solved · ${G.stats.recruited} recruited · ${G.stats.captured} villains captured · ${G.stats.deaths} heroes lost</p></div>
       ${o.type !== 'consumed' ? '<button class="choice" data-act="keepplaying"><b>Keep playing</b></button>' : ''}<button class="choice" data-act="newgame"><b>New campaign</b></button>`);
   }
+}
+
+// ---------- Character dossier ----------
+const PROFILE_ALIAS = { Bulwark: 'bulwark', Stormbringer: 'viking' };
+function heroFullArt(h) {
+  if (h.special === 'hope' && h.ascended) return 'hope_powered';
+  if (h.special === 'enden' && h.level >= 5) return 'enden_peak';
+  const k = h.special === 'viking' ? 'guardians' : h.special;
+  return hasArt(k) ? k : null;
+}
+function showProfile(kind, id) {
+  let name, sub, art, origin, abilities = [], traits = [], record = [], face = '';
+  if (kind === 'hero' || kind === 'lead') {
+    const h = kind === 'hero' ? G.heroes[id] : (() => { const l = G.leads.find((x) => x.id === id); return l && { ...l.cand, id: l.id, status: 'ok', level: 1, injury: 0, xp: 0, joined: G.turn, missions: 0, origin: placeName(l.map, l.region) }; })();
+    if (!h) return;
+    const key = h.special || PROFILE_ALIAS[h.alias];
+    const P = PROFILES[key];
+    const pw = kind === 'hero' ? heroPower(h) : Math.round(h.power * typeMult(h.type));
+    name = h.alias; sub = `${esc(h.name)} · ${HERO_TYPES[h.type].icon} ${HERO_TYPES[h.type].label} · ${tierBadge(pw)} · power <b class="num">${pw}</b>`;
+    art = heroFullArt(h); face = art ? '' : portrait(h, 120);
+    origin = P ? P.origin.slice() : genericOrigin(h);
+    abilities = P ? P.abilities : [];
+    traits = h.traits;
+    if (kind === 'hero') {
+      record = [['Level', h.level], ['Missions', h.missions], ['Joined', `week ${h.joined}`], ['Status', h.status === 'dead' ? `Killed in action, week ${h.died}${h.diedAt ? ': ' + esc(h.diedAt) : ''}` : h.injury ? `Injured (${h.injury} turns)` : 'Active']];
+      if (h.relic) record.push(['Relic', esc(h.relic)]);
+      if (h.ascended) record.push(['Form', 'Ascended']);
+    } else record = [['Status', 'Not yet recruited']];
+  } else {
+    const v = villainDef(id); if (!v) return;
+    const st = G.villains[id] || {};
+    const key = PROFILE_ALIAS[v.alias] || id;
+    const P = PROFILES[key];
+    name = v.alias; sub = `☠ Villain · ${tierBadge(st.power || v.power)} · power <b class="num">${st.power || v.power}</b>`;
+    art = hasArt(FIGHT_ART[id]) ? FIGHT_ART[id] : hasArt(id) ? id : null;
+    if (!art && hasArt(VILLAIN_ART[id])) art = VILLAIN_ART[id];
+    origin = P ? P.origin.slice() : genericVillainOrigin(id);
+    abilities = P ? P.abilities : [];
+    const label = { dormant: 'At large', active: 'Active', fled: 'Escaped, will return', captured: 'In your Containment', defeated: 'Defeated' }[st.status] || 'Unknown';
+    record = [['Status', label]];
+    if (st.escapes) record.push(['Escapes', st.escapes]);
+    if (BOSSES[id] && G.trails && G.trails[id]) record.push(['Trail', G.trails[id].done ? 'Closed' : `Link ${G.trails[id].step + 1} of ${BOSSES[id].steps.length}`]);
+  }
+  document.getElementById('modalbox').classList.remove('comicbox');
+  openModal(`<div class="dossier">
+    ${art ? `<img class="dossart" src="${ART[art]}" alt="">` : `<div class="dossface">${face}</div>`}
+    <div class="dossbody">
+      <div class="sub" style="text-transform:uppercase;letter-spacing:.14em;color:var(--gold)">Dossier</div>
+      <h2 style="font-size:30px;margin:2px 0 4px">${esc(name)}</h2>
+      <div class="sub">${sub}</div>
+      <h3 class="dossh">Origin</h3>${origin.filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join('')}
+      ${abilities.length || traits.length ? `<h3 class="dossh">Abilities</h3><div class="abil">${abilities.map(([a, d]) => `<div><b>${esc(a)}</b><span>${esc(d)}</span></div>`).join('')}${traits.map((t) => `<div><b>${esc(t)}</b><span>${esc(TRAITS[t] || '')}</span></div>`).join('')}</div>` : ''}
+      <h3 class="dossh">Record</h3><div class="kv">${record.map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join('')}</div>
+    </div></div>
+    <button class="primary" data-act="close" style="margin-top:14px">Close</button>`);
 }
 
 // ---------- Comic showdown ----------
