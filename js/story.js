@@ -165,6 +165,12 @@ const EVENTS = {
     choices: () => [{ label: 'Close the issue', desc: '', apply() {} }],
   },
 
+  rogue: {
+    art: '💔', title: 'Gone Rogue',
+    text: (ev) => { const h = G.heroes[ev.hid]; return `<p><b>${esc2(h.alias)}</b> ${esc2(ev.reason)}.</p><p>Last night ${esc2(h.alias)} walked out of headquarters with everything they knew about our people, our safehouses and our weaknesses. This morning they hit us back.</p><p>${esc2(h.alias)} is now a villain on the bulletin board. Bring them in, and you might still be able to bring them home: a captured rogue can be reformed from Containment.</p>`; },
+    choices: () => [{ label: 'Bring them in', desc: '', apply() {} }],
+  },
+
   torment: {
     art: '😔', img: 'hope_torment', title: 'The Torment',
     text: () => `<p>Hope sits alone among the ruins and does not speak.</p>

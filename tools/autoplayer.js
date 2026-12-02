@@ -40,6 +40,7 @@ function autoTurn() {
   if (findSpecial('hope') && G.hopeCd <= G.turn && heroes().filter((h) => h.injury > 0).length >= 3) hopeWish('heal');
   if (!director()) { const d = heroes().filter((h) => h.level >= 3 && h.type === 'agent').sort((a, b) => b.level - a.level)[0]; if (d) promote(d.id, 'director'); }
   heroes().filter((h) => !h.rank && (h.level >= 2 || h.missions >= 3)).sort((a, b) => heroPower(b) - heroPower(a)).forEach((h) => { if (captains().length < captainSlots()) promote(h.id, 'captain'); });
+  heroes().filter((h) => h.wavering).forEach((h) => talkDown(h.id));
   autoAssign();
   endTurn();
 }

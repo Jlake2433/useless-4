@@ -28,6 +28,7 @@ The cosmic story, characters and hierarchy (God, the Divine Sweat, Prime and Cor
 - **Base and R&D:** Hero Wing, R&D Lab, Medical Bay, Beacon Array, Containment, Hangar, Quarters and Command Center, plus a 19-project research tree from Tactical Doctrine to the Faith Surge Protocol.
 - **Ranks and roles:** appoint one **Director** (stays at HQ: +1 mission per turn, +3 influence, better recruiting) and up to three **Captains** (field leaders: +15% team power, fewer casualties). **Field agents** take any case; **Champions**, your superpowered heroes, only take dangerous ones.
 - **Backstories:** every agent, super soldier and Offshoot gets a generated career history (special forces tours, SWAT, the President's detail, CIA, intelligence families) shown in their dossier.
+- **Going rogue:** B-List heroes can lose faith. They waver first (3 turns' warning); talk them down or win a mission with them, or they turn villain. Capture a rogue and you can reform them back.
 - **Boss trails:** powerful bosses never appear at random. You uncover a chain of their people (crews, money men, lieutenants) one link at a time, each revealing a clue. Let a link expire and the trail goes cold: you drop a step and the boss gets stronger. Pinstripe's trail runs through Grudge; Baron Kessel's runs through Serpentine.
 - **Comic showdowns:** boss fights and fights against major cosmic beings play out as a short comic page built from what actually happened: who you sent, who got hurt, who landed the final blow, and who didn't come home.
 - **Politics:** world influence, field offices, coalitions (allies lend champions and vote with you, but they make demands and will betray you if ignored), smear campaigns, raids, and World Council resolutions.
@@ -37,6 +38,7 @@ The cosmic story, characters and hierarchy (God, the Divine Sweat, Prime and Cor
 - `js/data.js`: content (regions, facilities, research, orgs, villains, case templates)
 - `js/engine.js`: rules and turn resolution
 - `js/story.js`: campaign events
+- `js/rogue.js`: heroes wavering and going rogue
 - `js/bosses.js`: boss trails and comic showdowns
 - `js/backstory.js`: generated career backstories
 - `js/profiles.js`: character dossiers (origin stories and abilities)

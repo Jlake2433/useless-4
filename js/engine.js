@@ -416,6 +416,7 @@ function endTurn() {
   resolveIncidents();
   resolveLeads();
   training();
+  rogueTick();
   construction();
   researchTick();
   soldierProgram();
@@ -449,7 +450,9 @@ function resolveIncidents() {
     const comic = team.length && inc.villain && typeof COMIC_VILLAINS !== 'undefined' && COMIC_VILLAINS[inc.villain];
     allies.forEach((oid) => { G.orgs[oid].champCd = 4; });
     team.forEach((h) => { h.missions++; if (h.status === 'ok') gainXp(h, Math.round(clamp(15 + th / Math.max(1, team.length) / 10, 15, 90) * (outcome === 'win' ? 1 : 0.5))); });
+    if (results.some((r) => r.died)) griefCheck(team.filter((h) => h.status === 'ok'));
     if (outcome === 'win') {
+      rogueMissionWin(team);
       const extra = incidentSuccess(inc, team, names, lines, tp);
       if (comic) G.pending.push({ id: 'comic', comic: buildComic(inc, team, results, outcome, tp, th, extra && extra.trim()) });
     } else if (outcome === 'partial') {
@@ -1217,6 +1220,7 @@ function prisonerAction(vid, act) {
     const ch = clamp(0.12 + (G.turn - p.since) * 0.03 + (heroes().some((h) => h.traits.includes('Psychic')) ? 0.15 : 0), 0.05, 0.6);
     if (rnd() < ch) {
       G.prisoners = G.prisoners.filter((x) => x !== p); st.status = 'defeated';
+      if (v.fromHero && G.heroes[v.fromHero]) { const o = G.heroes[v.fromHero]; o.status = 'ok'; o.injury = 2; o.name = 'Reformed'; o.traits = Array.from(new Set(o.traits.concat(['Unstable']))); o.wavering = 0; o.joined = G.turn; G.org.approval = clamp(G.org.approval - 2, 0, 100); return `${v.alias} came home. Keep an eye on them.`; }
       addHero({ type: 'abnormal', alias: v.alias, name: 'Reformed', power: Math.round(st.power * 0.8), traits: ['Unstable'], bio: `${v.bio} Now working off their sentence.` });
       G.org.approval = clamp(G.org.approval - 2, 0, 100);
       return `${v.alias} agreed to work for you. The press is not thrilled.`;

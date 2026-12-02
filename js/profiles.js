@@ -151,5 +151,6 @@ function genericOrigin(h) {
 }
 function genericVillainOrigin(vid) {
   const v = villainDef(vid);
+  if (v.fromHero && G.heroes[v.fromHero]) return (G.heroes[v.fromHero].backstory || []).concat([v.bio]);
   return [v.bio];
 }

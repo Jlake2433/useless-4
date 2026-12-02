@@ -125,6 +125,7 @@ function act(name, d, el) {
     case 'wish': if (d.k === 'self') { confirmAsk('Ask Hope to wish for power for himself? This will crack his restraint, and Faith will break free or grow stronger.', 'Make the wish', () => { toast(hopeWish('self')); }); return; } msg = hopeWish(d.k); break;
     case 'codex': UI.codex = d.id; break;
     case 'profile': showProfile(d.kind, d.id); return;
+    case 'talk': msg = talkDown(d.hero); break;
     case 'rank': if (d.r === 'director' && director()) { confirmAsk(`Replace ${director().alias} as Director with ${G.heroes[d.hero].alias}?`, 'Appoint', () => toast(promote(d.hero, 'director'))); return; } msg = promote(d.hero, d.r === 'none' ? null : d.r); break;
     case 'role': msg = setRole(d.hero, d.r); break;
     case 'dismiss': confirmAsk(`Dismiss ${G.heroes[d.hero].alias}? They will leave for good.`, 'Dismiss', () => { G.heroes[d.hero].status = 'gone'; }); return;
@@ -378,7 +379,7 @@ function panelRecruit() {
 function heroCard(h) {
   const p = heroPower(h);
   const xpNeed = h.level * 60;
-  const status = h.status === 'dead' ? `<span class="bad">💀 Killed in action, week ${h.died}${h.diedAt ? ': ' + esc(h.diedAt) : ''}</span>` : h.injury > 0 ? `<span class="warn">🩸 Injured: ${h.injury} turn${h.injury > 1 ? 's' : ''} (half power)</span>` : h.assign ? `<span class="good">${h.assign.kind === 'train' ? '🏋 Training' : '▸ ' + esc(heroBusy(h))}</span>` : '<span class="muted">No orders</span>';
+  const status = h.status === 'rogue' ? `<span class="bad">💔 Went rogue in week ${h.rogueTurn}. Now a villain.</span>` : h.wavering ? `<span class="warn">⚠ Wavering: ${h.wavering} turn${h.wavering > 1 ? 's' : ''} before they go rogue. <button class="small" data-act="talk" data-hero="${h.id}">Talk them down (8 influence)</button> or win a mission with them.</span>` : h.status === 'dead' ? `<span class="bad">💀 Killed in action, week ${h.died}${h.diedAt ? ': ' + esc(h.diedAt) : ''}</span>` : h.injury > 0 ? `<span class="warn">🩸 Injured: ${h.injury} turn${h.injury > 1 ? 's' : ''} (half power)</span>` : h.assign ? `<span class="good">${h.assign.kind === 'train' ? '🏋 Training' : '▸ ' + esc(heroBusy(h))}</span>` : '<span class="muted">No orders</span>';
   return `<div class="card hero"><span class="plink" data-act="profile" data-kind="hero" data-id="${h.id}" title="Origin and abilities">${portrait(h, 56)}</span><div style="min-width:0">
     <div class="row" style="gap:6px"><span class="nm plink" data-act="profile" data-kind="hero" data-id="${h.id}" title="Origin and abilities">${esc(h.alias)}</span>${rankBadge(h)}${tierBadge(p)}<span class="sub">Lv ${h.level}</span></div>
     <div class="sub">${esc(h.name)} · ${HERO_TYPES[h.type].icon} ${HERO_TYPES[h.type].label} · power <b class="num" style="color:var(--text)">${p}</b>${h.missions ? ` · ${h.missions} missions` : ''}</div>
@@ -390,6 +391,10 @@ function heroCard(h) {
   </div></div>`;
 }
 function rankBadge(h) {
+  if (h.wavering) return '<span class="rk" style="background:#7a4a0a;color:#fde68a">⚠ Wavering</span>' + rankBadgeBase(h);
+  return rankBadgeBase(h);
+}
+function rankBadgeBase(h) {
   if (h.rank === 'director') return '<span class="rk dir">★ Director</span>';
   if (h.rank === 'captain') return '<span class="rk cap">Captain</span>';
   return roleOf(h) === 'champion' ? '<span class="rk champ">Champion</span>' : '<span class="rk field">Field agent</span>';
@@ -419,9 +424,11 @@ function panelRoster() {
   const hs = heroes().sort((a, b) => heroPower(b) - heroPower(a));
   const total = hs.reduce((s, h) => s + heroPower(h), 0);
   const dead = fallen();
+  const rogues = Object.values(G.heroes).filter((h) => h.status === 'rogue');
   return `<div class="sec"><h3>Roster · ${hs.length}/${rosterCap()} · total power ${total}</h3>
     <p class="sub"><b>Field agents</b> take any case. <b>Champions</b>, your real superpowered heroes, only take dangerous ones: villains, rival strikes, cosmic threats and anything with a threat of 300+. <b>Captains</b> give their team +15% power and fewer casualties. The <b>Director</b> runs things from HQ: +1 mission per turn, +3 influence and better recruiting.</p>
     ${rosterGroups(hs)}</div>
+    ${rogues.length ? `<div class="sec"><h3>Gone rogue · ${rogues.length}</h3>${rogues.map(heroCard).join('')}</div>` : ''}
     ${dead.length ? `<div class="sec"><h3>Memorial wall · ${dead.length}</h3>${dead.map(heroCard).join('')}</div>` : ''}`;
 }
 
@@ -595,6 +602,7 @@ function heroFullArt(h) {
   const k = h.special === 'viking' ? 'guardians' : h.special;
   return hasArt(k) ? k : null;
 }
+function rogueArt(vid) { const v = G.customVillains && G.customVillains[vid]; const h = v && v.fromHero && G.heroes[v.fromHero]; return h ? heroFullArt(h) : null; }
 function showProfile(kind, id) {
   let name, sub, art, origin, abilities = [], traits = [], record = [], face = '';
   if (kind === 'hero' || kind === 'lead') {
@@ -619,8 +627,9 @@ function showProfile(kind, id) {
     const key = PROFILE_ALIAS[v.alias] || id;
     const P = PROFILES[key];
     name = v.alias; sub = `☠ Villain · ${tierBadge(st.power || v.power)} · power <b class="num">${st.power || v.power}</b>`;
-    art = hasArt(FIGHT_ART[id]) ? FIGHT_ART[id] : hasArt(id) ? id : null;
+    art = hasArt(FIGHT_ART[id]) ? FIGHT_ART[id] : hasArt(id) ? id : rogueArt(id);
     if (!art && hasArt(VILLAIN_ART[id])) art = VILLAIN_ART[id];
+    if (!art && v.fromHero && G.heroes[v.fromHero]) face = portrait(G.heroes[v.fromHero], 120);
     origin = P ? P.origin.slice() : genericVillainOrigin(id);
     abilities = P ? P.abilities : [];
     const label = { dormant: 'At large', active: 'Active', fled: 'Escaped, will return', captured: 'In your Containment', defeated: 'Defeated' }[st.status] || 'Unknown';
